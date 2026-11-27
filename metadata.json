@@ -1,0 +1,6 @@
+{
+  "name": "Horizon 2026 — Annual Company Outing Portal",
+  "description": "Interactive company outing platform featuring theme reveal, destination announcement, multi-day schedule, team profiles, captain & member rosters, live leaderboard, media gallery, and real-time announcements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
