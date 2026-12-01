@@ -1,20 +1,18 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
-  Bus,
   Calendar,
-  MapPin,
   Maximize2,
   Navigation,
-  Sparkles,
+  Shield,
+  Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { useOuting } from '../../context/OutingContext';
 import {
   OUTING_META,
-  OUTING_PHOTOS,
-  ROUTE_CHECKPOINTS,
   THEME_DATA,
 } from '../../data/initialOutingData';
 import { RetreatDay } from '../../types/outing';
@@ -23,8 +21,9 @@ export const OverviewModule: React.FC = () => {
   const {
     setActiveModule,
     rankedTeams,
+    members,
     schedule,
-    announcements,
+    navigateToTeamRoster,
     vybeMode,
     toggleVybeMode,
   } = useOuting();
@@ -32,9 +31,30 @@ export const OverviewModule: React.FC = () => {
   const [posterModalOpen, setPosterModalOpen] = useState(false);
   const [previewDay, setPreviewDay] = useState<RetreatDay>('Day 1');
 
+  const orderedTeams = useMemo(
+    () => [...rankedTeams].sort((a, b) => a.code.localeCompare(b.code)),
+    [rankedTeams]
+  );
+
+  const leadingTeam = rankedTeams[0];
+  const [focusedTeamId, setFocusedTeamId] = useState<string>(
+    leadingTeam?.id || 'team-01'
+  );
+
+  const focusedTeam =
+    rankedTeams.find((t) => t.id === focusedTeamId) || leadingTeam;
+  const focusedCaptain = members.find(
+    (m) => m.teamId === focusedTeam?.id && m.isCaptain
+  );
+
+  const maxTeamPoints = Math.max(
+    ...rankedTeams.map((t) => t.totalPoints),
+    1
+  );
+
   const [countdown, setCountdown] = useState({
-    days: 8,
-    hours: 10,
+    days: 3,
+    hours: 5,
     minutes: 42,
     seconds: 19,
   });
@@ -60,50 +80,33 @@ export const OverviewModule: React.FC = () => {
 
   const nextActivity =
     schedule.find((s) => s.isHappeningNow) || schedule[0];
-  const leadingTeam = rankedTeams[0];
-  const latestAlert =
-    announcements.find((a) => a.isPinned) || announcements[0];
-
   const dayPreviewActivities = schedule.filter(
     (item) => item.day === previewDay
   );
-
-  const timeUnits = [
-    { label: 'DAYS', value: countdown.days, accent: '#ff1f8f' },
-    { label: 'HOURS', value: countdown.hours, accent: '#b166ff' },
-    { label: 'MINUTES', value: countdown.minutes, accent: '#ff1f8f' },
-    { label: 'SECONDS', value: countdown.seconds, accent: '#ffd600', isGold: true },
-  ];
+  const leadingCaptain = members.find(
+    (m) => m.teamId === leadingTeam?.id && m.isCaptain
+  );
 
   return (
-    <div className="space-y-10">
-      {/* Editorial Top Header + High-Impact Single Unified Countdown Stage (No 4 Separate Boxes) */}
-      <div className="space-y-7">
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div>
+    <div className="space-y-8">
+      {/* 1. MINIMAL HERO STAGE + INTERACTIVE WORK MODE / VYBE MODE LEVER SWITCH */}
+      <section className="pt-2 pb-4 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        {/* Left 7 Columns: Clean Minimal Editorial Title + Unboxed Live Countdown */}
+        <div className="lg:col-span-7 space-y-6">
+          <div className="space-y-3">
             <div
-              className={`inline-flex items-center gap-2 text-xs font-medium mb-2.5 ${
+              className={`text-xs sm:text-sm font-medium flex flex-wrap items-center gap-2 ${
                 vybeMode ? 'text-purple-200/75' : 'text-zinc-500'
               }`}
             >
-              <span
-                className={`w-2 h-2 rounded-full animate-pulse ${
-                  vybeMode ? 'bg-[#ff1f8f]' : 'bg-[#6D28D9]'
-                }`}
-              />
+              <span>Annual Outing · VYBE 2026</span>
+              <span aria-hidden="true">·</span>
               <span>{OUTING_META.datesDisplay}</span>
-              <span
-                className={vybeMode ? 'text-purple-400/40' : 'text-zinc-300'}
-                aria-hidden="true"
-              >
-                /
-              </span>
-              <span>{OUTING_META.venueName}</span>
             </div>
 
             <h1
-              className={`text-3xl sm:text-5xl font-display font-extrabold tracking-tight ${
-                vybeMode ? 'text-white' : 'text-zinc-950'
+              className={`text-4xl sm:text-6xl font-display font-extrabold tracking-tight leading-[1.05] ${
+                vybeMode ? 'text-[#fff8ec]' : 'text-zinc-950'
               }`}
               style={{ textWrap: 'balance' }}
             >
@@ -111,405 +114,533 @@ export const OverviewModule: React.FC = () => {
               <span
                 className={
                   vybeMode
-                    ? 'bg-gradient-to-r from-[#ff1f8f] via-[#b166ff] to-[#ffd600] bg-clip-text text-transparent'
-                    : 'bg-gradient-to-r from-[#5B21B6] via-[#9333EA] to-[#E11D74] bg-clip-text text-transparent'
+                    ? 'bg-gradient-to-r from-[#ffd600] via-[#ff1493] to-[#ffd600] bg-clip-text text-transparent'
+                    : 'text-[#6D28D9]'
                 }
               >
-                Live the Moment.
+                Live the Moment!
               </span>
             </h1>
           </div>
 
-          {/* Interactive Global VYBE Mode Pill Switch */}
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
-            onClick={toggleVybeMode}
-            aria-pressed={vybeMode}
-            className={`self-start lg:self-end px-4 py-2.5 rounded-2xl border flex items-center gap-3.5 transition-all duration-300 cursor-pointer shrink-0 whitespace-nowrap ${
-              vybeMode
-                ? 'bg-[#1b0633] border-[#ff1f8f]/40 shadow-lg shadow-[#ff1f8f]/10'
-                : 'bg-white border-zinc-200 shadow-xs'
-            }`}
-          >
-            <span
-              className={`text-xs font-semibold transition-colors whitespace-nowrap ${
-                !vybeMode ? 'text-zinc-950' : 'text-purple-300/50'
-              }`}
-            >
-              Work Mode
-            </span>
-
+          {/* Unboxed Minimal Live Countdown Row (No Heavy Boxes, Responsive 4-Column Grid on Mobile) */}
+          <div className="pt-1">
             <div
-              className={`relative w-12 h-6.5 rounded-full p-0.5 transition-colors duration-300 shrink-0 ${
-                vybeMode
-                  ? 'bg-gradient-to-r from-[#701a45] via-[#b166ff] to-[#ff1f8f]'
-                  : 'bg-zinc-200'
+              className={`text-[11px] font-mono uppercase tracking-widest mb-2.5 ${
+                vybeMode ? 'text-purple-300/70' : 'text-zinc-400'
               }`}
             >
-              <motion.div
-                layout
-                transition={{
-                  type: 'spring',
-                  stiffness: 520,
-                  damping: 32,
-                }}
-                className={`w-5.5 h-5.5 rounded-full shadow-sm ${
-                  vybeMode ? 'ml-5.5 bg-[#ffd600]' : 'ml-0 bg-white'
-                }`}
-              />
+              Countdown to Kickoff · Friday 07:30 AM
             </div>
 
-            <span
-              className={`text-xs font-bold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
-                vybeMode ? 'text-[#ffd600]' : 'text-zinc-400'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <span>VYBE Mode</span>
-            </span>
-          </motion.button>
-        </div>
-
-        {/* High-Emphasis Unified Countdown Stage (All 4 Time Units Together in ONE Continuous Section — Mobile Responsive) */}
-        <div
-          className={`relative rounded-2xl sm:rounded-3xl px-4 sm:px-10 py-5 sm:py-7 border overflow-hidden transition-all ${
-            vybeMode
-              ? 'bg-gradient-to-r from-[#1b0634] via-[#230842] to-[#1b0634] border-[#b166ff]/30 shadow-[0_16px_40px_-15px_rgba(255,31,143,0.22)]'
-              : 'bg-zinc-50/90 border-zinc-200/85'
-          }`}
-        >
-          {/* Ambient Glow Accent */}
-          {vybeMode && (
-            <div className="pointer-events-none absolute -top-20 left-1/2 -translate-x-1/2 w-96 h-40 rounded-full bg-[#ff1f8f]/15 blur-3xl" />
-          )}
-
-          <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
-            {/* Left Label */}
-            <div className="space-y-1 text-center md:text-left">
-              <div
-                className={`inline-flex items-center justify-center md:justify-start gap-2 text-[10.5px] sm:text-[11px] font-mono font-bold uppercase tracking-widest ${
-                  vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-[#ff1f8f] animate-ping shrink-0" />
-                <span>COUNTDOWN TO KICKOFF</span>
-              </div>
-              <div
-                className={`text-xs sm:text-sm font-medium ${
-                  vybeMode ? 'text-purple-100/80' : 'text-zinc-600'
-                }`}
-              >
-                Friday, Dec 04 · 07:30 AM Charter Departure
-              </div>
-            </div>
-
-            {/* Right Unified Monumental Digits (Responsive 4-column layout on mobile so it never overflows) */}
             <div
-              className="grid grid-cols-4 sm:flex sm:items-baseline sm:justify-end gap-2 sm:gap-6 md:gap-7 select-none w-full md:w-auto pt-1 md:pt-0"
+              className="grid grid-cols-4 sm:inline-flex sm:items-baseline gap-3 sm:gap-7 select-none"
               aria-label="Countdown to VYBE 2026 kickoff"
             >
-              {timeUnits.map((unit, idx) => {
-                const formatted = String(unit.value).padStart(2, '0');
-                return (
-                  <React.Fragment key={unit.label}>
-                    <div className="text-center sm:text-left flex flex-col items-center sm:items-start">
-                      <div className="relative h-9 sm:h-14 md:h-16 flex items-center justify-center sm:justify-start overflow-hidden">
-                        <AnimatePresence mode="popLayout" initial={false}>
-                          <motion.span
-                            key={formatted}
-                            initial={{ y: 20, opacity: 0, filter: 'blur(3px)' }}
-                            animate={{ y: 0, opacity: 1, filter: 'blur(0px)' }}
-                            exit={{ y: -20, opacity: 0, filter: 'blur(3px)' }}
-                            transition={{
-                              type: 'spring',
-                              stiffness: 460,
-                              damping: 32,
-                              mass: 0.7,
-                            }}
-                            className={`text-2xl xs:text-3xl sm:text-5xl md:text-6xl font-mono font-extrabold tabular-nums tracking-tight leading-none ${
-                              unit.isGold
-                                ? vybeMode
-                                  ? 'text-[#ffd600] drop-shadow-[0_0_18px_rgba(255,214,0,0.45)]'
-                                  : 'text-[#6D28D9]'
-                                : vybeMode
-                                ? 'text-white'
-                                : 'text-zinc-950'
-                            }`}
-                          >
-                            {formatted}
-                          </motion.span>
-                        </AnimatePresence>
-                      </div>
-                      <div
-                        className={`text-[9.5px] sm:text-xs font-mono font-semibold uppercase tracking-wider sm:tracking-widest mt-1 sm:mt-1.5 ${
-                          unit.isGold
-                            ? vybeMode
-                              ? 'text-[#ffd600]'
-                              : 'text-[#6D28D9]'
-                            : vybeMode
-                            ? 'text-purple-300/70'
-                            : 'text-zinc-400'
-                        }`}
-                      >
-                        {unit.label}
-                      </div>
-                    </div>
-
-                    {idx < timeUnits.length - 1 && (
-                      <span
-                        className={`hidden sm:inline-block text-2xl sm:text-3xl md:text-4xl font-mono font-light -translate-y-4 ${
-                          vybeMode ? 'text-[#ff1f8f]/65' : 'text-zinc-300'
-                        }`}
-                        aria-hidden="true"
-                      >
-                        :
-                      </span>
-                    )}
-                  </React.Fragment>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Focal Editorial Showcase: Official VYBE 2026 Poster + Quick Actions */}
-      <div className="rounded-3xl overflow-hidden studio-card">
-        <div
-          onClick={() => setPosterModalOpen(true)}
-          className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden bg-zinc-950 cursor-pointer group"
-        >
-          <img
-            src={OUTING_META.officialPosterUrl}
-            alt="VYBE 2026 Official Annual Outing Poster"
-            className={`w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-[1.02] ${
-              vybeMode
-                ? 'saturate-105 brightness-100'
-                : 'saturate-[0.8] brightness-95'
-            }`}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent opacity-80 pointer-events-none" />
-
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setPosterModalOpen(true);
-            }}
-            className="absolute top-4 right-4 px-3.5 py-1.5 rounded-full bg-black/60 hover:bg-black/80 backdrop-blur-md text-white text-xs font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            <Maximize2 className="w-3.5 h-3.5" />
-            Expand Key Art
-          </button>
-        </div>
-
-        {/* Sleek Bottom Action Bar */}
-        <div className="px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 vybe-ambient-glow">
-          <div className="text-xs">
-            <span
-              className={`font-semibold ${
-                vybeMode ? 'text-white' : 'text-zinc-900'
-              }`}
-            >
-              VYBE 2026 Official Kickoff
-            </span>
-            <span
-              className={`mx-2 ${
-                vybeMode ? 'text-purple-400/40' : 'text-zinc-300'
-              }`}
-            >
-              ·
-            </span>
-            <span className={vybeMode ? 'text-purple-200/75' : 'text-zinc-500'}>
-              160 attendees across 4 competing teams
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <motion.button
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setActiveModule('leaderboard')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                vybeMode
-                  ? 'bg-gradient-to-r from-[#701a45] to-[#ff1f8f] text-white hover:opacity-95'
-                  : 'bg-zinc-950 text-white hover:bg-[#5B21B6]'
-              }`}
-            >
-              Leaderboard Podium
-            </motion.button>
-            <motion.button
-              whileHover={{ y: -1 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => setActiveModule('teams')}
-              className={`px-4 py-2 rounded-xl border text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
-                vybeMode
-                  ? 'border-[#b166ff]/30 text-purple-100 hover:border-[#ffd600] hover:text-[#ffd600]'
-                  : 'border-zinc-200 text-zinc-700 hover:border-zinc-950 hover:text-zinc-950'
-              }`}
-            >
-              View Teams
-            </motion.button>
-          </div>
-        </div>
-      </div>
-
-      {/* Interactive Route & Directions + Day-by-Day Schedule Showcase on Home */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left 5 Columns: Interactive Route & Directions Card */}
-        <div className="lg:col-span-5 studio-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-6">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span
-                className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 ${
-                  vybeMode ? 'text-[#ff1f8f]' : 'text-[#6D28D9]'
-                }`}
-              >
-                <Navigation className="w-3.5 h-3.5" />
-                Route & Directions
-              </span>
-              <span
-                className={`text-xs font-mono ${
-                  vybeMode ? 'text-[#ffd600]' : 'text-zinc-500'
-                }`}
-              >
-                {OUTING_META.travelDuration}
-              </span>
-            </div>
-
-            <div>
-              <h2
-                className={`text-xl font-display font-bold ${
-                  vybeMode ? 'text-white' : 'text-zinc-950'
-                }`}
-              >
-                {OUTING_META.venueName}
-              </h2>
-              <p
-                className={`text-xs mt-1 flex items-center gap-1.5 ${
-                  vybeMode ? 'text-purple-200/70' : 'text-zinc-500'
-                }`}
-              >
-                <MapPin className="w-3.5 h-3.5 shrink-0 text-[#ff1f8f]" />
-                <span>{OUTING_META.distanceDisplay}</span>
-              </p>
-            </div>
-
-            {/* Step-by-Step Travel Checkpoints */}
-            <div className="space-y-3 pt-2">
-              {ROUTE_CHECKPOINTS.map((cp, i) => (
-                <div key={cp.step} className="flex items-start gap-3.5">
-                  <div className="flex flex-col items-center">
+              {[
+                { label: 'Days', val: countdown.days },
+                { label: 'Hours', val: countdown.hours },
+                { label: 'Minutes', val: countdown.minutes },
+                { label: 'Seconds', val: countdown.seconds, isGold: true },
+              ].map((unit, idx) => (
+                <React.Fragment key={unit.label}>
+                  <div className="flex flex-col">
                     <span
-                      className={`w-6 h-6 rounded-full text-[11px] font-mono font-bold flex items-center justify-center ${
-                        i === ROUTE_CHECKPOINTS.length - 1
-                          ? 'bg-[#ffd600] text-[#120424]'
+                      className={`text-3xl sm:text-5xl font-mono font-extrabold tabular-nums tracking-tight leading-none ${
+                        unit.isGold
+                          ? vybeMode
+                            ? 'text-[#ffd600] drop-shadow-[0_0_20px_rgba(255,214,0,0.45)]'
+                            : 'text-[#6D28D9]'
                           : vybeMode
-                          ? 'bg-[#2a0c4e] text-purple-200 border border-[#b166ff]/30'
-                          : 'bg-zinc-100 text-zinc-700'
+                          ? 'text-[#fff8ec]'
+                          : 'text-zinc-950'
                       }`}
                     >
-                      {cp.step}
+                      {String(unit.val).padStart(2, '0')}
                     </span>
-                    {i < ROUTE_CHECKPOINTS.length - 1 && (
-                      <span
-                        className={`w-px h-6 my-1 ${
-                          vybeMode ? 'bg-[#b166ff]/25' : 'bg-zinc-200'
-                        }`}
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 pb-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span
-                        className={`text-xs font-bold truncate ${
-                          vybeMode ? 'text-white' : 'text-zinc-900'
-                        }`}
-                      >
-                        {cp.place}
-                      </span>
-                      <span
-                        className={`text-[11px] font-mono shrink-0 ${
-                          vybeMode ? 'text-purple-300/75' : 'text-zinc-500'
-                        }`}
-                      >
-                        {cp.time}
-                      </span>
-                    </div>
-                    <p
-                      className={`text-[11.5px] mt-0.5 leading-snug ${
-                        vybeMode ? 'text-purple-200/65' : 'text-zinc-500'
+                    <span
+                      className={`text-[10px] sm:text-xs font-mono uppercase tracking-wider mt-1.5 ${
+                        unit.isGold
+                          ? vybeMode
+                            ? 'text-[#ffd600]'
+                            : 'text-[#6D28D9]'
+                          : vybeMode
+                          ? 'text-purple-300/60'
+                          : 'text-zinc-400'
                       }`}
                     >
-                      {cp.detail}
-                    </p>
+                      {unit.label}
+                    </span>
                   </div>
-                </div>
+
+                  {idx < 3 && (
+                    <span
+                      className={`hidden sm:inline-block text-3xl font-mono font-light -translate-y-4 ${
+                        vybeMode ? 'text-[#ff1493]/50' : 'text-zinc-300'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      :
+                    </span>
+                  )}
+                </React.Fragment>
               ))}
             </div>
           </div>
 
-          <div className="pt-4 border-t border-purple-500/15 flex flex-wrap items-center justify-between gap-3">
-            <a
-              href={OUTING_META.googleMapsUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`px-4 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 transition-colors ${
+          {/* Clean Action Strip */}
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <motion.button
+              type="button"
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setActiveModule('teams')}
+              className={`px-6 py-3 rounded-full font-display font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                 vybeMode
-                  ? 'bg-[#ffd600] text-[#120424] hover:bg-[#ffe033]'
+                  ? 'bg-[#ffd600] text-[#16002c] shadow-[0_10px_28px_-6px_rgba(255,214,0,0.45)] hover:bg-[#ffe142]'
                   : 'bg-zinc-950 text-white hover:bg-[#5B21B6]'
               }`}
             >
-              <Navigation className="w-3.5 h-3.5" />
-              Open Google Maps
-              <ArrowUpRight className="w-3.5 h-3.5" />
-            </a>
+              <Shield className="w-4 h-4" />
+              <span>Explore 8 Teams</span>
+            </motion.button>
 
-            <button
+            <motion.button
               type="button"
-              onClick={() => setActiveModule('destination')}
-              className={`text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              whileHover={{ y: -2 }}
+              whileTap={{ scale: 0.98 }}
+              onClick={() => setActiveModule('leaderboard')}
+              className={`px-6 py-3 rounded-full font-display font-bold text-xs sm:text-sm inline-flex items-center gap-2 transition-all cursor-pointer whitespace-nowrap ${
                 vybeMode
-                  ? 'text-purple-200 hover:text-white'
-                  : 'text-zinc-600 hover:text-zinc-950'
+                  ? 'bg-white/[0.08] hover:bg-white/[0.14] text-white'
+                  : 'bg-white hover:bg-zinc-100 text-zinc-900 shadow-2xs'
               }`}
             >
-              <Bus className="w-3.5 h-3.5" />
-              Resort spaces →
-            </button>
+              <Trophy className="w-4 h-4 text-[#ffd600]" />
+              <span>Leaderboard Podium</span>
+            </motion.button>
           </div>
         </div>
 
-        {/* Right 7 Columns: Live Schedule Showcase on Home */}
-        <div className="lg:col-span-7 studio-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-              <div>
+        {/* Right 5 Columns: Creative Interactive Tactile Lever Switch Console (Modeled directly from final_1x_adb824ac.png) */}
+        <div className="lg:col-span-5 flex flex-col items-center">
+          <motion.button
+            type="button"
+            onClick={toggleVybeMode}
+            whileHover={{ scale: 1.015, y: -2 }}
+            whileTap={{ scale: 0.985 }}
+            aria-pressed={vybeMode}
+            aria-label="Flip the switch between Work Mode and VYBE Mode"
+            className="relative w-full max-w-[400px] group cursor-pointer focus:outline-none select-none"
+          >
+            {/* Under-Console Horizon Glow matching the poster */}
+            <div
+              className={`pointer-events-none absolute -bottom-5 inset-x-8 h-12 rounded-full blur-2xl transition-opacity duration-500 ${
+                vybeMode ? 'opacity-90' : 'opacity-35'
+              }`}
+              style={{
+                background:
+                  'radial-gradient(circle, rgba(255,180,0,0.65) 0%, rgba(255,20,147,0.45) 60%, transparent 100%)',
+              }}
+            />
+
+            {/* 3D Console Deck Plate */}
+            <div
+              className="relative rounded-3xl p-6 sm:p-7 border transition-all duration-500 overflow-hidden"
+              style={{
+                background: vybeMode
+                  ? 'linear-gradient(135deg, #2d124d 0%, #4a0e4e 50%, #6b094c 100%)'
+                  : 'linear-gradient(135deg, #27272a 0%, #3f3f46 100%)',
+                borderColor: vybeMode
+                  ? 'rgba(255, 20, 147, 0.45)'
+                  : 'rgba(255, 255, 255, 0.15)',
+                boxShadow: vybeMode
+                  ? '0 22px 45px -15px rgba(0, 0, 0, 0.75), inset 0 2px 1px rgba(255, 255, 255, 0.18), 0 -4px 0 0 #1b0530 inset'
+                  : '0 18px 36px -15px rgba(0, 0, 0, 0.35), inset 0 2px 1px rgba(255, 255, 255, 0.15)',
+              }}
+            >
+              {/* 4 Corner Console Rivets */}
+              <span className="absolute top-3.5 left-4 w-2 h-2 rounded-full bg-white/25 shadow-inner" />
+              <span className="absolute top-3.5 right-4 w-2 h-2 rounded-full bg-white/25 shadow-inner" />
+              <span className="absolute bottom-3.5 left-4 w-2 h-2 rounded-full bg-white/25 shadow-inner" />
+              <span className="absolute bottom-3.5 right-4 w-2 h-2 rounded-full bg-white/25 shadow-inner" />
+
+              <div className="relative z-10 grid grid-cols-3 items-center gap-2">
+                {/* Left Side: WORK MODE [OFF] */}
+                <div className="flex flex-col items-center text-center">
+                  <div
+                    className={`text-xs sm:text-sm font-display font-black uppercase leading-tight tracking-wide transition-colors ${
+                      !vybeMode ? 'text-white' : 'text-[#e2d4ec]/80'
+                    }`}
+                  >
+                    <div>WORK</div>
+                    <div>MODE</div>
+                  </div>
+                  <div
+                    className={`mt-2.5 px-3.5 py-1 rounded-lg text-xs sm:text-sm font-display font-black uppercase tracking-wider transition-all ${
+                      !vybeMode
+                        ? 'bg-white text-zinc-950 shadow-[0_0_16px_rgba(255,255,255,0.6)]'
+                        : 'bg-[#9b7aa8]/75 text-[#22063b]'
+                    }`}
+                  >
+                    OFF
+                  </div>
+                </div>
+
+                {/* Center: 3D Pivoting Red-Gold Lever in Glowing Socket */}
+                <div className="relative flex flex-col items-center justify-center py-2">
+                  {/* Glowing Ring Around Socket */}
+                  <div
+                    className={`w-20 h-20 sm:w-22 sm:h-22 rounded-full flex items-center justify-center relative transition-all duration-500 ${
+                      vybeMode
+                        ? 'shadow-[0_0_26px_rgba(255,166,0,0.55)]'
+                        : 'shadow-inner'
+                    }`}
+                    style={{
+                      background:
+                        'radial-gradient(circle, #19032e 45%, #5c2778 72%, #ffb700 100%)',
+                    }}
+                  >
+                    <div className="w-12 h-12 rounded-full bg-[#120124] border-2 border-[#9b7aa8]/40 shadow-inner" />
+
+                    {/* Animated 3D Lever Arm */}
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        rotate: vybeMode ? 26 : -26,
+                        x: vybeMode ? 8 : -8,
+                      }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 340,
+                        damping: 20,
+                      }}
+                      style={{ transformOrigin: 'bottom center' }}
+                      className="absolute bottom-8 w-5 sm:w-6 h-16 sm:h-18 rounded-full shadow-xl flex flex-col items-center justify-start p-0.5"
+                    >
+                      {/* Red-Orange Metallic Cylinder Body */}
+                      <div
+                        className="w-full h-full rounded-full relative overflow-hidden"
+                        style={{
+                          background:
+                            'linear-gradient(90deg, #8a0030 0%, #ff1e56 48%, #ff9900 100%)',
+                          boxShadow:
+                            '0 6px 14px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.6)',
+                        }}
+                      >
+                        {/* Top Specular Cap */}
+                        <div className="w-full h-3.5 rounded-full bg-gradient-to-b from-[#ff7597] to-[#ff1e56] border-b border-white/40" />
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  {/* Curved Golden Arrow Indicator Underneath Socket */}
+                  <div
+                    className={`mt-2 text-[10px] font-mono font-bold uppercase tracking-widest transition-colors ${
+                      vybeMode ? 'text-[#ffd600]' : 'text-zinc-300'
+                    }`}
+                  >
+                    {vybeMode ? '⟳ Click to Flip' : '⟲ Click to Flip'}
+                  </div>
+                </div>
+
+                {/* Right Side: VYBE MODE [ON] */}
+                <div className="flex flex-col items-center text-center">
+                  <div
+                    className={`text-xs sm:text-sm font-display font-black uppercase leading-tight tracking-wide transition-colors ${
+                      vybeMode ? 'text-[#ffd600]' : 'text-zinc-400'
+                    }`}
+                  >
+                    <div>VYBE</div>
+                    <div>MODE</div>
+                  </div>
+                  <div
+                    className={`mt-2.5 px-4 py-1 rounded-lg text-xs sm:text-sm font-display font-black uppercase tracking-wider transition-all ${
+                      vybeMode
+                        ? 'bg-[#ffd600] text-[#240046] shadow-[0_0_22px_rgba(255,214,0,0.75)] scale-105'
+                        : 'bg-zinc-700 text-zinc-400'
+                    }`}
+                  >
+                    ON
+                  </div>
+                </div>
+              </div>
+            </div>
+          </motion.button>
+        </div>
+      </section>
+
+      {/* 2. OFFICIAL VYBE 2026 KEY ART BANNER SHOWCASE (Clean Minimal Frame) */}
+      <motion.section
+        whileHover={{ y: -3 }}
+        transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+        onClick={() => setPosterModalOpen(true)}
+        className="relative rounded-3xl overflow-hidden cursor-pointer group studio-card"
+      >
+        <div className="relative aspect-[16/9] sm:aspect-[21/9] w-full overflow-hidden bg-[#1a0033]">
+          <img
+            src={OUTING_META.officialPosterUrl}
+            alt="VYBE 2026 — Feel the Vibe. Live the Moment!"
+            className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#120024]/70 via-transparent to-transparent" />
+
+          <div className="absolute bottom-4 left-5 right-5 flex items-center justify-between gap-4 text-white">
+            <div className="text-xs sm:text-sm font-medium text-white/90">
+              {OUTING_META.venueName} · {OUTING_META.totalTeams} Competing
+              Teams
+            </div>
+            <span className="px-3.5 py-1.5 rounded-full bg-black/50 hover:bg-black/75 backdrop-blur-md text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+              <Maximize2 className="w-3.5 h-3.5 text-[#ffd600]" />
+              <span>Expand Artwork</span>
+            </span>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* 3. MINIMAL BORDERLESS BENTO GRID WITH 3D HOVER TILT */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        {/* Left 7 Columns: Minimal 8-Team Points Race */}
+        <div className="lg:col-span-7 studio-card studio-card-hover rounded-3xl p-6 sm:p-8 flex flex-col justify-between">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <div
+                className={`text-xs font-medium ${
+                  vybeMode ? 'text-purple-200/70' : 'text-zinc-500'
+                }`}
+              >
+                Live Standings · 8 Squads
+              </div>
+              <h2 className="text-xl sm:text-2xl font-display font-extrabold mt-1">
+                Championship Points Race
+              </h2>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setActiveModule('leaderboard')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+                vybeMode
+                  ? 'bg-white/[0.07] hover:bg-white/[0.14] text-[#ffd600]'
+                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900'
+              }`}
+            >
+              <span>Full Podium</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          {/* Interactive 8-Team Vertical Pillars */}
+          <div className="mt-7">
+            <div className="grid grid-cols-8 gap-2 sm:gap-3.5 items-end h-40 sm:h-44">
+              {orderedTeams.map((team) => {
+                const isSelected = focusedTeam?.id === team.id;
+                const heightPct = Math.max(
+                  28,
+                  Math.round((team.totalPoints / maxTeamPoints) * 100)
+                );
+
+                return (
+                  <button
+                    key={team.id}
+                    type="button"
+                    onMouseEnter={() => setFocusedTeamId(team.id)}
+                    onClick={() => {
+                      setFocusedTeamId(team.id);
+                      navigateToTeamRoster(team.id);
+                    }}
+                    className="group h-full flex flex-col items-center justify-end gap-2 cursor-pointer focus:outline-none"
+                  >
+                    <span
+                      className={`text-[10.5px] sm:text-xs font-mono font-bold tabular-nums transition-colors ${
+                        isSelected
+                          ? vybeMode
+                            ? 'text-[#ffd600]'
+                            : 'text-zinc-950'
+                          : vybeMode
+                          ? 'text-purple-300/55 group-hover:text-white'
+                          : 'text-zinc-400 group-hover:text-zinc-900'
+                      }`}
+                    >
+                      {team.totalPoints}
+                    </span>
+
+                    <div
+                      className={`w-full rounded-2xl overflow-hidden flex items-end p-1 h-full transition-colors ${
+                        vybeMode ? 'bg-white/[0.035]' : 'bg-zinc-100'
+                      }`}
+                    >
+                      <motion.div
+                        initial={{ height: 0 }}
+                        animate={{ height: `${heightPct}%` }}
+                        transition={{
+                          type: 'spring',
+                          stiffness: 160,
+                          damping: 22,
+                        }}
+                        className="w-full rounded-xl transition-transform duration-300 group-hover:scale-[1.03]"
+                        style={{
+                          background: isSelected
+                            ? 'linear-gradient(180deg, #ffd600 0%, #ff1493 100%)'
+                            : vybeMode
+                            ? 'linear-gradient(180deg, rgba(255,20,147,0.55) 0%, rgba(110,7,158,0.45) 100%)'
+                            : 'linear-gradient(180deg, #c4b5fd 0%, #7c3aed 100%)',
+                        }}
+                      />
+                    </div>
+
+                    <span
+                      className={`text-[10.5px] sm:text-xs font-mono font-semibold ${
+                        isSelected
+                          ? vybeMode
+                            ? 'text-white'
+                            : 'text-zinc-950'
+                          : vybeMode
+                          ? 'text-purple-300/60'
+                          : 'text-zinc-400'
+                      }`}
+                    >
+                      T0{team.code.replace('TEAM 0', '')}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Focused Squad Footer Bar */}
+          {focusedTeam && (
+            <div
+              onClick={() => navigateToTeamRoster(focusedTeam.id)}
+              className={`mt-5 pt-4 border-t flex items-center justify-between gap-3 text-xs cursor-pointer ${
+                vybeMode ? 'border-white/[0.07]' : 'border-zinc-100'
+              }`}
+            >
+              <div className="flex items-center gap-2 truncate">
+                <span className="text-base">{focusedTeam.emoji}</span>
+                <span className="font-bold">{focusedTeam.name}</span>
                 <span
-                  className={`text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5 mb-1 ${
-                    vybeMode ? 'text-[#ff1f8f]' : 'text-[#6D28D9]'
-                  }`}
+                  className={
+                    vybeMode ? 'text-purple-300/65' : 'text-zinc-500'
+                  }
                 >
-                  <Calendar className="w-3.5 h-3.5" />
-                  Event Schedule
+                  · Capt. {focusedCaptain?.name}
                 </span>
-                <h2
-                  className={`text-xl font-display font-bold ${
-                    vybeMode ? 'text-white' : 'text-zinc-950'
+              </div>
+              <span
+                className={`font-mono font-bold shrink-0 ${
+                  vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
+                }`}
+              >
+                Rank #{focusedTeam.rank} · {focusedTeam.totalPoints} PTS →
+              </span>
+            </div>
+          )}
+        </div>
+
+        {/* Right 5 Columns: 4 Minimal 3D-Hover Metric Tiles */}
+        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {[
+            {
+              label: 'Leading Squad',
+              value: leadingTeam?.name || 'Team 01',
+              sub: `${leadingTeam?.totalPoints} PTS · ${
+                leadingCaptain?.name.split(' ')[0]
+              }`,
+              icon: Trophy,
+              accent: '#ffd600',
+              onClick: () =>
+                leadingTeam && navigateToTeamRoster(leadingTeam.id),
+            },
+            {
+              label: 'Competing Teams',
+              value: `${OUTING_META.totalTeams} Squads`,
+              sub: `${OUTING_META.totalAttendees} Members & Captains`,
+              icon: Users,
+              accent: '#ff1493',
+              onClick: () => setActiveModule('teams'),
+            },
+            {
+              label: 'Up Next Session',
+              value: nextActivity?.startTime || '01:30 PM',
+              sub: nextActivity?.title || 'Opening Ceremony',
+              icon: Calendar,
+              accent: '#b166ff',
+              onClick: () => setActiveModule('schedule'),
+            },
+            {
+              label: 'Alpine Destination',
+              value: '118 km',
+              sub: '2h 15m Express Charter',
+              icon: Navigation,
+              accent: '#ffd600',
+              onClick: () => setActiveModule('destination'),
+            },
+          ].map((tile) => {
+            const Icon = tile.icon;
+            return (
+              <motion.button
+                key={tile.label}
+                type="button"
+                whileHover={{ y: -4, scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+                transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                onClick={tile.onClick}
+                className="studio-card studio-card-hover rounded-3xl p-6 text-left flex flex-col justify-between cursor-pointer group"
+              >
+                <div className="flex items-center justify-between">
+                  <span
+                    className={`text-xs font-medium ${
+                      vybeMode ? 'text-purple-200/70' : 'text-zinc-500'
+                    }`}
+                  >
+                    {tile.label}
+                  </span>
+                  <Icon
+                    className="w-4 h-4 transition-transform group-hover:scale-110"
+                    style={{ color: tile.accent }}
+                  />
+                </div>
+
+                <div className="mt-7">
+                  <div className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight tabular-nums">
+                    {tile.value}
+                  </div>
+                  <div
+                    className={`text-xs mt-1.5 truncate ${
+                      vybeMode ? 'text-purple-200/70' : 'text-zinc-500'
+                    }`}
+                  >
+                    {tile.sub}
+                  </div>
+                </div>
+              </motion.button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 4. THREE-DAY SCHEDULE SECTION */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-12 studio-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between space-y-5">
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+              <div>
+                <div
+                  className={`text-xs font-medium ${
+                    vybeMode ? 'text-purple-200/70' : 'text-zinc-500'
                   }`}
                 >
-                  Three-Day Outing Lineup
+                  Dec 04 – Dec 06, 2026
+                </div>
+                <h2 className="text-lg sm:text-xl font-display font-bold mt-0.5">
+                  Three-Day Schedule
                 </h2>
               </div>
 
-              {/* Day Switcher Tabs */}
               <div
-                className={`inline-flex items-center gap-1 p-1 rounded-xl self-start sm:self-auto ${
-                  vybeMode
-                    ? 'bg-[#240844] border border-[#b166ff]/20'
-                    : 'bg-zinc-100'
+                className={`inline-flex items-center gap-1 p-1 rounded-full ${
+                  vybeMode ? 'bg-white/[0.06]' : 'bg-zinc-100'
                 }`}
               >
                 {(['Day 1', 'Day 2', 'Day 3'] as RetreatDay[]).map((day) => {
@@ -519,11 +650,11 @@ export const OverviewModule: React.FC = () => {
                       key={day}
                       type="button"
                       onClick={() => setPreviewDay(day)}
-                      className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      className={`px-3.5 py-1 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
                         active
                           ? vybeMode
-                            ? 'bg-gradient-to-r from-[#701a45] to-[#ff1f8f] text-white'
-                            : 'bg-white text-zinc-950 shadow-2xs'
+                            ? 'bg-gradient-to-r from-[#ff1493] to-[#9d00ff] text-white'
+                            : 'bg-zinc-950 text-white'
                           : vybeMode
                           ? 'text-purple-200/70 hover:text-white'
                           : 'text-zinc-500 hover:text-zinc-900'
@@ -536,36 +667,32 @@ export const OverviewModule: React.FC = () => {
               </div>
             </div>
 
-            {/* Schedule Rows (Neutral non-cyan timestamps) */}
-            <div
-              className={`divide-y ${
-                vybeMode ? 'divide-[#b166ff]/15' : 'divide-zinc-100'
-              }`}
-            >
+            <div className="space-y-2.5">
               {dayPreviewActivities.slice(0, 4).map((act) => (
                 <div
                   key={act.id}
-                  className="py-3.5 flex items-baseline justify-between gap-4"
+                  onClick={() => setActiveModule('schedule')}
+                  className={`p-3.5 rounded-2xl flex items-center justify-between gap-4 cursor-pointer transition-colors ${
+                    vybeMode
+                      ? 'bg-white/[0.035] hover:bg-white/[0.07]'
+                      : 'bg-zinc-50 hover:bg-zinc-100/80'
+                  }`}
                 >
-                  <div className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-5 min-w-0">
+                  <div className="flex items-baseline gap-4 min-w-0">
                     <span
-                      className={`text-xs font-mono font-medium sm:w-24 shrink-0 ${
+                      className={`text-xs font-mono shrink-0 ${
                         vybeMode ? 'text-purple-200/75' : 'text-zinc-500'
                       }`}
                     >
                       {act.startTime}
                     </span>
                     <div className="min-w-0">
-                      <div
-                        className={`text-sm font-bold truncate ${
-                          vybeMode ? 'text-white' : 'text-zinc-950'
-                        }`}
-                      >
+                      <div className="text-sm font-semibold truncate">
                         {act.title}
                       </div>
                       <div
                         className={`text-xs truncate mt-0.5 ${
-                          vybeMode ? 'text-purple-300/60' : 'text-zinc-500'
+                          vybeMode ? 'text-purple-200/60' : 'text-zinc-500'
                         }`}
                       >
                         {act.location} · {act.category}
@@ -579,7 +706,7 @@ export const OverviewModule: React.FC = () => {
                         vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
                       }`}
                     >
-                      +{act.pointsAvailable} pts
+                      +{act.pointsAvailable} PTS
                     </span>
                   )}
                 </div>
@@ -587,250 +714,27 @@ export const OverviewModule: React.FC = () => {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-purple-500/15 flex items-center justify-between">
+          <div className="pt-2 flex items-center justify-between text-xs">
             <span
-              className={`text-xs ${
-                vybeMode ? 'text-purple-300/65' : 'text-zinc-400'
-              }`}
+              className={vybeMode ? 'text-purple-200/70' : 'text-zinc-500'}
             >
-              Showing {dayPreviewActivities.length} sessions on {previewDay}
+              {dayPreviewActivities.length} sessions scheduled on {previewDay}
             </span>
             <button
               type="button"
               onClick={() => setActiveModule('schedule')}
-              className={`text-xs font-semibold inline-flex items-center gap-1 transition-colors cursor-pointer ${
+              className={`font-semibold inline-flex items-center gap-1 cursor-pointer ${
                 vybeMode
                   ? 'text-[#ffd600] hover:text-white'
-                  : 'text-zinc-900 hover:text-[#6D28D9]'
+                  : 'text-zinc-800 hover:text-[#6D28D9]'
               }`}
             >
-              Open full schedule
+              Full itinerary
               <ArrowUpRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
-      </div>
-
-      {/* Minimal 3-Column Snapshot Strip */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {nextActivity && (
-          <motion.button
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.99 }}
-            onClick={() => setActiveModule('schedule')}
-            className="group text-left studio-card studio-card-hover rounded-2xl p-6 flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div
-                className={`flex items-center justify-between text-xs mb-3 ${
-                  vybeMode ? 'text-purple-300/60' : 'text-zinc-400'
-                }`}
-              >
-                <span>Up next</span>
-                <span
-                  className={`font-mono ${
-                    vybeMode ? 'text-purple-200/80' : 'text-zinc-600'
-                  }`}
-                >
-                  {nextActivity.startTime}
-                </span>
-              </div>
-              <h2
-                className={`text-[15px] font-bold transition-colors leading-snug ${
-                  vybeMode
-                    ? 'text-white group-hover:text-[#ffd600]'
-                    : 'text-zinc-950 group-hover:text-[#6D28D9]'
-                }`}
-              >
-                {nextActivity.title}
-              </h2>
-              <p
-                className={`text-xs mt-1.5 ${
-                  vybeMode ? 'text-purple-200/65' : 'text-zinc-500'
-                }`}
-              >
-                {nextActivity.day} · {nextActivity.location}
-              </p>
-            </div>
-            <div
-              className={`mt-5 flex items-center justify-between text-xs font-medium transition-colors ${
-                vybeMode
-                  ? 'text-purple-300/70 group-hover:text-white'
-                  : 'text-zinc-500 group-hover:text-zinc-950'
-              }`}
-            >
-              <span>Full itinerary</span>
-              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </div>
-          </motion.button>
-        )}
-
-        {leadingTeam && (
-          <motion.button
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.99 }}
-            onClick={() => setActiveModule('leaderboard')}
-            className="group text-left studio-card studio-card-hover rounded-2xl p-6 flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div
-                className={`flex items-center justify-between text-xs mb-3 ${
-                  vybeMode ? 'text-purple-300/60' : 'text-zinc-400'
-                }`}
-              >
-                <span>Points race leader</span>
-                <span
-                  className={`font-mono font-bold tabular-nums ${
-                    vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
-                  }`}
-                >
-                  {leadingTeam.totalPoints} pts
-                </span>
-              </div>
-              <h2
-                className={`text-[15px] font-bold transition-colors leading-snug ${
-                  vybeMode
-                    ? 'text-white group-hover:text-[#ffd600]'
-                    : 'text-zinc-950 group-hover:text-[#6D28D9]'
-                }`}
-              >
-                {leadingTeam.emoji} {leadingTeam.name}
-              </h2>
-              <p
-                className={`text-xs mt-1.5 ${
-                  vybeMode ? 'text-purple-200/65' : 'text-zinc-500'
-                }`}
-              >
-                {leadingTeam.tagline}
-              </p>
-            </div>
-            <div
-              className={`mt-5 flex items-center justify-between text-xs font-medium transition-colors ${
-                vybeMode
-                  ? 'text-purple-300/70 group-hover:text-white'
-                  : 'text-zinc-500 group-hover:text-zinc-950'
-              }`}
-            >
-              <span>View podium & matrix</span>
-              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </div>
-          </motion.button>
-        )}
-
-        {latestAlert && (
-          <motion.button
-            whileHover={{ y: -3 }}
-            whileTap={{ scale: 0.99 }}
-            onClick={() => setActiveModule('announcements')}
-            className="group text-left studio-card studio-card-hover rounded-2xl p-6 flex flex-col justify-between cursor-pointer"
-          >
-            <div>
-              <div
-                className={`flex items-center justify-between text-xs mb-3 ${
-                  vybeMode ? 'text-purple-300/60' : 'text-zinc-400'
-                }`}
-              >
-                <span className="text-[#ff1f8f] font-semibold">Latest update</span>
-                <span>{latestAlert.timestamp}</span>
-              </div>
-              <h2
-                className={`text-[15px] font-bold transition-colors leading-snug line-clamp-2 ${
-                  vybeMode
-                    ? 'text-white group-hover:text-[#ffd600]'
-                    : 'text-zinc-950 group-hover:text-[#6D28D9]'
-                }`}
-              >
-                {latestAlert.title}
-              </h2>
-              <p
-                className={`text-xs mt-1.5 truncate ${
-                  vybeMode ? 'text-purple-200/65' : 'text-zinc-500'
-                }`}
-              >
-                {latestAlert.author}
-              </p>
-            </div>
-            <div
-              className={`mt-5 flex items-center justify-between text-xs font-medium transition-colors ${
-                vybeMode
-                  ? 'text-purple-300/70 group-hover:text-white'
-                  : 'text-zinc-500 group-hover:text-zinc-950'
-              }`}
-            >
-              <span>All announcements</span>
-              <ArrowUpRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-            </div>
-          </motion.button>
-        )}
-      </div>
-
-      {/* Editorial Visual Trio */}
-      <div className="space-y-4">
-        <div className="flex items-end justify-between">
-          <h2
-            className={`text-lg font-display font-bold ${
-              vybeMode ? 'text-white' : 'text-zinc-950'
-            }`}
-          >
-            What awaits at Alpenfels
-          </h2>
-          <button
-            onClick={() => setActiveModule('gallery')}
-            className={`text-xs font-medium transition-colors cursor-pointer ${
-              vybeMode
-                ? 'text-purple-300/75 hover:text-[#ffd600]'
-                : 'text-zinc-500 hover:text-zinc-950'
-            }`}
-          >
-            Open gallery →
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            {
-              title: 'Sunset Ridge Pavilion',
-              subtitle: 'Private lakefront buyout',
-              img: OUTING_PHOTOS.resortPavilion,
-              target: 'destination' as const,
-            },
-            {
-              title: 'Alpine Kayak Regatta',
-              subtitle: 'Day 2 team water trial',
-              img: OUTING_PHOTOS.kayakRegatta,
-              target: 'schedule' as const,
-            },
-            {
-              title: 'Bonfire & Night Gala',
-              subtitle: 'Acoustic music & awards',
-              img: OUTING_PHOTOS.bonfireGala,
-              target: 'theme' as const,
-            },
-          ].map((item) => (
-            <motion.button
-              key={item.title}
-              whileHover={{ y: -4 }}
-              onClick={() => setActiveModule(item.target)}
-              className="group relative aspect-[4/3] rounded-2xl overflow-hidden bg-zinc-900 text-left cursor-pointer shadow-xs"
-            >
-              <img
-                src={item.img}
-                alt={item.title}
-                className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-              <div className="absolute bottom-4 left-4 right-4 text-white">
-                <div className="text-sm font-bold leading-snug">
-                  {item.title}
-                </div>
-                <div className="text-xs text-white/75 mt-0.5">
-                  {item.subtitle}
-                </div>
-              </div>
-            </motion.button>
-          ))}
-        </div>
-      </div>
+      </section>
 
       {/* Full-Screen Official Poster Modal */}
       <AnimatePresence>
@@ -840,23 +744,23 @@ export const OverviewModule: React.FC = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setPosterModalOpen(false)}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
+            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className={`rounded-3xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl border ${
+              className={`rounded-3xl max-w-4xl w-full p-4 sm:p-5 shadow-2xl ${
                 vybeMode
-                  ? 'bg-[#1b0633] border-[#b166ff]/25 text-white'
-                  : 'bg-white border-zinc-200 text-zinc-950'
+                  ? 'bg-[#1b0238] text-white'
+                  : 'bg-white text-zinc-950'
               }`}
             >
               <div className="flex items-center justify-between mb-3 px-1">
                 <div>
                   <h3 className="text-sm font-bold">
-                    VYBE 2026 — Official Annual Outing Poster
+                    VYBE 2026 — Official Annual Outing Artwork
                   </h3>
                   <p
                     className={`text-xs ${
@@ -867,6 +771,7 @@ export const OverviewModule: React.FC = () => {
                   </p>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setPosterModalOpen(false)}
                   className={`p-2 rounded-full cursor-pointer ${
                     vybeMode

@@ -68,10 +68,11 @@ interface OutingContextValue {
   markAnnouncementRead: (id: string) => void;
   markAllAnnouncementsRead: () => void;
   togglePackingItem: (id: string) => void;
+  updateTeamName: (teamId: string, newName: string) => void;
   resetAllData: () => void;
 }
 
-const STORAGE_KEY = 'vybe_2026_outing_portal_state_v5';
+const STORAGE_KEY = 'vybe_2026_outing_portal_state_v7';
 
 const OutingContext = createContext<OutingContextValue | undefined>(undefined);
 
@@ -384,6 +385,16 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     );
   };
 
+  const updateTeamName = (teamId: string, newName: string) => {
+    const trimmed = newName.trim();
+    if (!trimmed) return;
+    setTeams((prev) =>
+      prev.map((team) =>
+        team.id === teamId ? { ...team, name: trimmed } : team
+      )
+    );
+  };
+
   const resetAllData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setVybeMode(true);
@@ -431,6 +442,7 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         markAnnouncementRead,
         markAllAnnouncementsRead,
         togglePackingItem,
+        updateTeamName,
         resetAllData,
       }}
     >

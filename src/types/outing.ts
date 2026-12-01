@@ -39,12 +39,14 @@ export interface ScheduleActivity {
 export interface TeamMember {
   id: string;
   name: string;
+  employeeId?: string;
   role: string;
   department: string;
   location: string;
   teamId: string;
   isCaptain: boolean;
   bio: string;
+  funTraits?: string[];
   specialty: string;
   eventsParticipating: string[];
   avatarUrl: string;
