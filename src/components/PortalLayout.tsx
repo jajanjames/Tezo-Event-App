@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   Bell,
@@ -6,14 +6,10 @@ import {
   Compass,
   Image as ImageIcon,
   LayoutGrid,
-  Megaphone,
-  Menu,
-  Moon,
   Shield,
   Sparkles,
   Sun,
   Trophy,
-  X,
 } from 'lucide-react';
 import { useOuting } from '../context/OutingContext';
 import { ModuleId } from '../types/outing';
@@ -21,18 +17,17 @@ import { ModuleId } from '../types/outing';
 interface NavModuleItem {
   id: ModuleId;
   label: string;
+  mobileLabel?: string;
   icon: React.FC<{ className?: string }>;
 }
 
 export const TOP_NAV_ITEMS: NavModuleItem[] = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutGrid },
+  { id: 'overview', label: 'Dashboard', mobileLabel: 'Home', icon: LayoutGrid },
   { id: 'teams', label: 'Teams', icon: Shield },
-  { id: 'leaderboard', label: 'Leaderboard', icon: Trophy },
-  { id: 'schedule', label: 'Schedule', icon: Calendar },
-  { id: 'destination', label: 'Venue', icon: Compass },
-  { id: 'theme', label: 'Theme', icon: Sparkles },
-  { id: 'gallery', label: 'Gallery', icon: ImageIcon },
-  { id: 'announcements', label: 'Updates', icon: Megaphone },
+  { id: 'leaderboard', label: 'Leaderboard', mobileLabel: 'Ranks', icon: Trophy },
+  { id: 'schedule', label: 'Schedule', mobileLabel: 'Plan', icon: Calendar },
+  { id: 'gallery', label: 'Gallery', mobileLabel: 'Photos', icon: ImageIcon },
+  { id: 'info', label: 'Event Info', mobileLabel: 'Info', icon: Compass },
 ];
 
 export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({
@@ -46,286 +41,275 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({
     toggleVybeMode,
   } = useOuting();
 
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-
   const unreadAlerts = announcements.filter((a) => !a.isRead).length;
 
   const handleSelectModule = (id: ModuleId) => {
     setActiveModule(id);
-    setMobileDrawerOpen(false);
-    const scrollBox = document.getElementById('vybe-main-scroll-box');
-    if (scrollBox) {
-      scrollBox.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleModeToggleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (e.clientX === 0 && e.clientY === 0) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      toggleVybeMode({
+        x: rect.left + rect.width / 2,
+        y: rect.top + rect.height / 2,
+      });
+      return;
     }
+    toggleVybeMode({ x: e.clientX, y: e.clientY });
   };
 
   return (
     <div
-      id="vybe-main-scroll-box"
-      className={`h-screen w-full overflow-y-auto overflow-x-hidden transition-colors duration-500 ${
-        vybeMode ? 'bg-[#120024] text-[#fff8ec]' : 'bg-[#F6F4F0] text-zinc-950'
+      className={`relative min-h-[100dvh] w-full transition-colors duration-300 ${
+        vybeMode
+          ? 'vybe-poster-backdrop text-[#FFF8EC]'
+          : 'bg-[#F7F5F2] text-[#18181B]'
       }`}
     >
-      <div className="relative min-h-screen w-full">
-        {/* Exact Royal Purple & Sunset Horizon Atmospheric Gradient from final_1x_adb824ac.png */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[580px] transition-all duration-500"
-          style={{
-            background: vybeMode
-              ? 'radial-gradient(85% 65% at 50% 0%, rgba(165, 0, 130, 0.32) 0%, rgba(59, 0, 120, 0.55) 48%, rgba(18, 0, 36, 0) 100%), linear-gradient(180deg, #2d005b 0%, #1d003d 55%, #120024 100%)'
-              : 'radial-gradient(80% 55% at 50% 0%, rgba(109, 40, 217, 0.08) 0%, transparent 100%)',
-          }}
-        />
-
-        {/* Soft Magenta & Solar Gold Ambient Orbs */}
-        {vybeMode && (
-          <>
-            <div
-              className="pointer-events-none absolute -top-24 left-1/4 w-[520px] h-[260px] rounded-full blur-[110px] opacity-30"
-              style={{ background: '#ff1493' }}
-            />
-            <div
-              className="pointer-events-none absolute top-16 right-1/4 w-[420px] h-[220px] rounded-full blur-[110px] opacity-20"
-              style={{ background: '#ffd600' }}
-            />
-          </>
-        )}
-
-        {/* Main Centered Container */}
-        <div className="relative z-10 max-w-[1260px] mx-auto px-4 sm:px-6 lg:px-8 pb-14">
-          {/* Minimal Floating Top Navigation Bar */}
-          <header className="pt-5 sm:pt-6 pb-3 flex items-center justify-between gap-6 select-none">
-            {/* Zone 1: Official Tezo Brand Logo */}
-            <div className="flex items-center gap-3 shrink-0">
-              <button
-                type="button"
-                onClick={() => setMobileDrawerOpen(true)}
-                className={`lg:hidden p-2 rounded-full transition-colors cursor-pointer ${
-                  vybeMode
-                    ? 'bg-white/8 hover:bg-white/15 text-white'
-                    : 'bg-zinc-200/70 hover:bg-zinc-200 text-zinc-900'
-                }`}
-                aria-label="Open navigation menu"
-              >
-                <Menu className="w-5 h-5" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectModule('overview')}
-                className="inline-flex items-center cursor-pointer"
-              >
-                <img
-                  src={
-                    vybeMode
-                      ? '/assets/aistudio/image_f2cb292d.png'
-                      : '/assets/aistudio/image_a511e9f1.png'
-                  }
-                  alt="Tezo"
-                  className="h-6 sm:h-7 w-auto object-contain"
-                />
-              </button>
-            </div>
-
-            {/* Zone 2: Minimal Centered Horizontal Pill Navigation */}
-            <nav
-              aria-label="Primary navigation"
-              className={`hidden lg:flex items-center gap-1 p-1.5 rounded-full backdrop-blur-xl transition-colors ${
+      {/* Main Centered Container */}
+      <div
+        className="relative z-10 max-w-[1220px] mx-auto px-4 sm:px-6 lg:px-8 pb-32 sm:pb-36"
+        style={{
+          paddingTop: 'env(safe-area-inset-top, 0px)',
+        }}
+      >
+        {/* Clean Box-Free Top Utility Bar */}
+        <header className="pt-5 sm:pt-6 pb-2 flex items-center justify-between gap-3">
+          {/* Left: Tezo Brand */}
+          <button
+            type="button"
+            onClick={() => handleSelectModule('overview')}
+            className="inline-flex items-center min-h-[44px] px-1 cursor-pointer rounded-lg shrink-0"
+          >
+            <img
+              src={
                 vybeMode
-                  ? 'bg-[#210242]/75 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]'
-                  : 'bg-white/90 shadow-xs'
+                  ? '/assets/aistudio/image_f2cb292d.png'
+                  : '/assets/aistudio/image_a511e9f1.png'
+              }
+              alt="Tezo — Go to Dashboard"
+              className="h-6 sm:h-7 w-auto object-contain"
+            />
+          </button>
+
+          {/* Right: VYBE Mode Toggle & Updates Bell */}
+          <div className="flex items-center gap-2 shrink-0">
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              onClick={handleModeToggleClick}
+              aria-pressed={vybeMode}
+              aria-label={
+                vybeMode ? 'Switch to Work Mode' : 'Switch to VYBE Mode'
+              }
+              className={`min-h-[44px] px-3.5 sm:px-4 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+                vybeMode
+                  ? 'bg-gradient-to-r from-[#FFD400] to-[#FF9E00] border-[#FFE366] text-[#1D003B] shadow-[0_6px_20px_rgba(255,168,0,0.38)]'
+                  : 'bg-white border-[#E5E0D8] hover:border-[#E61E7A] text-[#18181B] shadow-xs'
               }`}
             >
-              {TOP_NAV_ITEMS.map((item) => {
-                const isActive = activeModule === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleSelectModule(item.id)}
-                    className={`relative px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                      isActive
-                        ? vybeMode
-                          ? 'text-white font-semibold'
-                          : 'text-white font-semibold'
-                        : vybeMode
-                        ? 'text-purple-200/70 hover:text-white'
-                        : 'text-zinc-600 hover:text-zinc-950'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.div
-                        layoutId="topHorizontalActivePill"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 420,
-                          damping: 34,
-                        }}
-                        className={`absolute inset-0 rounded-full ${
-                          vybeMode
-                            ? 'bg-gradient-to-r from-[#ff1493] to-[#9d00ff] shadow-[0_4px_16px_rgba(255,20,147,0.35)]'
-                            : 'bg-zinc-950'
-                        }`}
-                      />
-                    )}
-                    <span className="relative z-10 flex items-center gap-1.5">
-                      <span>{item.label}</span>
-                      {item.id === 'announcements' && unreadAlerts > 0 && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#ffd600]" />
-                      )}
-                    </span>
-                  </button>
-                );
-              })}
-            </nav>
-
-            {/* Zone 3: Minimal Right Utility Actions */}
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={toggleVybeMode}
-                title={
-                  vybeMode ? 'Switch to Work Mode' : 'Switch to VYBE Mode'
-                }
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
+              {vybeMode ? (
+                <Sparkles className="w-4 h-4 text-[#1D003B]" aria-hidden="true" />
+              ) : (
+                <Sun className="w-4 h-4 text-[#E61E7A]" aria-hidden="true" />
+              )}
+              <span>VYBE Mode</span>
+              <span
+                className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full uppercase ${
                   vybeMode
-                    ? 'bg-white/[0.07] hover:bg-white/[0.12] text-[#ffd600]'
-                    : 'bg-white hover:bg-zinc-100 text-zinc-900 shadow-2xs'
+                    ? 'bg-[#1D003B] text-[#FFD400]'
+                    : 'bg-[#EFECE6] text-[#52525B]'
                 }`}
               >
-                {vybeMode ? (
-                  <Moon className="w-3.5 h-3.5 text-[#ffd600]" />
-                ) : (
-                  <Sun className="w-3.5 h-3.5 text-amber-500" />
-                )}
-                <span className="hidden sm:inline">
-                  {vybeMode ? 'VYBE Mode' : 'Work Mode'}
-                </span>
-              </button>
+                {vybeMode ? 'ON' : 'OFF'}
+              </span>
+            </motion.button>
 
-              <button
-                type="button"
-                onClick={() => handleSelectModule('announcements')}
-                title="Updates"
-                className={`relative w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                  vybeMode
-                    ? 'bg-white/[0.07] hover:bg-white/[0.12] text-white'
-                    : 'bg-white hover:bg-zinc-100 text-zinc-800 shadow-2xs'
-                }`}
-              >
-                <Bell className="w-4 h-4" />
-                {unreadAlerts > 0 && (
-                  <span className="absolute top-1.5 right-2 w-2 h-2 rounded-full bg-[#ffd600]" />
-                )}
-              </button>
-            </div>
-          </header>
+            <button
+              type="button"
+              onClick={() => handleSelectModule('announcements')}
+              aria-label={`Updates${unreadAlerts > 0 ? `, ${unreadAlerts} unread` : ''}`}
+              className={`relative min-w-[44px] min-h-[44px] rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                vybeMode
+                  ? 'bg-white/[0.08] border-white/12 hover:bg-white/[0.15] text-[#FFF8EC]'
+                  : 'bg-white border-[#E5E0D8] hover:border-[#CFC8BC] text-[#18181B]'
+              }`}
+            >
+              <Bell className="w-4 h-4" aria-hidden="true" />
+              {unreadAlerts > 0 && (
+                <span
+                  className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${
+                    vybeMode ? 'bg-[#FFD400]' : 'bg-[#E11D48]'
+                  }`}
+                />
+              )}
+            </button>
+          </div>
+        </header>
 
-          {/* Main Page Content Area */}
-          <main className="mt-5 sm:mt-7">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeModule}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-              >
-                {children}
-              </motion.div>
-            </AnimatePresence>
-          </main>
-        </div>
+        {/* Main Page Content Area */}
+        <main className="mt-5 sm:mt-6">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeModule}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
+        </main>
       </div>
 
-      {/* Mobile Slide-Over Navigation Drawer */}
-      <AnimatePresence>
-        {mobileDrawerOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/65 backdrop-blur-xs"
-              onClick={() => setMobileDrawerOpen(false)}
-            />
-            <motion.aside
-              initial={{ x: -280 }}
-              animate={{ x: 0 }}
-              exit={{ x: -280 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 36 }}
-              className={`relative w-72 max-w-[82vw] h-full flex flex-col justify-between z-10 p-5 shadow-2xl ${
-                vybeMode
-                  ? 'bg-[#170030] text-white'
-                  : 'bg-white text-zinc-950'
-              }`}
-            >
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <img
-                    src={
-                      vybeMode
-                        ? '/assets/aistudio/image_f2cb292d.png'
-                        : '/assets/aistudio/image_a511e9f1.png'
-                    }
-                    alt="Tezo"
-                    className="h-6 w-auto object-contain"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setMobileDrawerOpen(false)}
-                    className="p-2 rounded-lg opacity-70 hover:opacity-100 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
+      {/* Floating Bottom-Center Navigation Dock (Desktop & Tablet: lg+) */}
+      <div
+        className="hidden lg:flex fixed bottom-6 inset-x-0 z-40 justify-center pointer-events-none px-4"
+        style={{
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        }}
+      >
+        <nav
+          aria-label="Primary"
+          className={`pointer-events-auto inline-flex items-center gap-1 p-1.5 rounded-full border backdrop-blur-xl transition-colors ${
+            vybeMode
+              ? 'bg-[#1D003B]/78 border-white/15 shadow-[0_14px_34px_-8px_rgba(10,0,24,0.72)]'
+              : 'bg-white/90 border-[#E5E0D8] shadow-[0_14px_32px_-10px_rgba(15,12,20,0.16)]'
+          }`}
+        >
+          {TOP_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              activeModule === item.id ||
+              (item.id === 'info' &&
+                (activeModule === 'theme' ||
+                  activeModule === 'destination' ||
+                  activeModule === 'announcements'));
 
-                <nav className="space-y-1">
-                  {TOP_NAV_ITEMS.map((item) => {
-                    const Icon = item.icon;
-                    const isActive = activeModule === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => handleSelectModule(item.id)}
-                        className={`w-full px-3.5 py-2.5 rounded-xl text-sm font-medium flex items-center justify-between transition-colors cursor-pointer ${
-                          isActive
-                            ? vybeMode
-                              ? 'bg-gradient-to-r from-[#ff1493] to-[#9d00ff] text-white font-semibold'
-                              : 'bg-zinc-950 text-white font-semibold'
-                            : vybeMode
-                            ? 'text-purple-200/75 hover:bg-white/5 hover:text-white'
-                            : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-950'
-                        }`}
-                      >
-                        <span className="flex items-center gap-3">
-                          <Icon className="w-4 h-4" />
-                          <span>{item.label}</span>
-                        </span>
-                        {item.id === 'announcements' && unreadAlerts > 0 && (
-                          <span className="px-1.5 py-0.5 rounded-md text-[11px] font-mono font-bold bg-[#ffd600] text-[#140428]">
-                            {unreadAlerts}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </nav>
-              </div>
-
-              <div
-                className={`pt-4 text-xs ${
-                  vybeMode ? 'text-purple-300/60' : 'text-zinc-500'
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectModule(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative px-4.5 py-2.5 rounded-full text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 flex items-center gap-2 ${
+                  isActive
+                    ? 'text-white font-semibold'
+                    : vybeMode
+                    ? 'text-[#EAD9F5]/80 hover:text-[#FFF8EC]'
+                    : 'text-[#52525B] hover:text-[#18181B]'
                 }`}
               >
-                <div className="font-semibold">VYBE 2026 · Annual Outing</div>
-                <div className="mt-0.5">Dec 04 – Dec 06 · Alpenfels Resort</div>
-              </div>
-            </motion.aside>
-          </div>
-        )}
-      </AnimatePresence>
+                {isActive && (
+                  <motion.div
+                    layoutId="bottomCenterActivePill"
+                    transition={{
+                      type: 'spring',
+                      stiffness: 420,
+                      damping: 34,
+                    }}
+                    className={`absolute inset-0 rounded-full ${
+                      vybeMode
+                        ? 'bg-gradient-to-r from-[#E61E7A] via-[#FF5E4D] to-[#FFA800]'
+                        : 'bg-[#18181B]'
+                    }`}
+                  />
+                )}
+                <Icon className="relative z-10 w-4 h-4" aria-hidden="true" />
+                <span className="relative z-10">{item.label}</span>
+                {item.id === 'info' && unreadAlerts > 0 && (
+                  <span
+                    className={`relative z-10 w-2 h-2 rounded-full ${
+                      isActive
+                        ? 'bg-[#FFD400]'
+                        : vybeMode
+                        ? 'bg-[#FFD400]'
+                        : 'bg-[#E11D48]'
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
+
+      {/* Floating Bottom-Center Compact Dock (Mobile & Small Tablets: < lg) */}
+      <div
+        className="lg:hidden fixed inset-x-0 z-40 flex justify-center pointer-events-none px-2.5"
+        style={{
+          bottom: 'max(0.75rem, env(safe-area-inset-bottom, 0px))',
+        }}
+      >
+        <nav
+          aria-label="Mobile navigation"
+          className={`pointer-events-auto w-full max-w-lg grid grid-cols-6 items-center p-1.5 rounded-full border backdrop-blur-xl transition-colors ${
+            vybeMode
+              ? 'bg-[#1D003B]/85 border-white/15 shadow-[0_12px_34px_-8px_rgba(10,0,24,0.75)]'
+              : 'bg-white/92 border-[#E5E0D8] shadow-[0_12px_30px_-10px_rgba(15,12,20,0.18)]'
+          }`}
+        >
+          {TOP_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              activeModule === item.id ||
+              (item.id === 'info' &&
+                (activeModule === 'theme' ||
+                  activeModule === 'destination' ||
+                  activeModule === 'announcements'));
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectModule(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative min-h-[52px] py-2 px-1 rounded-full flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'text-white'
+                    : vybeMode
+                    ? 'text-[#C4A3DB] hover:text-[#FFF8EC]'
+                    : 'text-[#71717A] hover:text-[#18181B]'
+                }`}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="mobileBottomCenterPill"
+                    transition={{
+                      type: 'spring',
+                      stiffness: 420,
+                      damping: 34,
+                    }}
+                    className={`absolute inset-0.5 rounded-full ${
+                      vybeMode
+                        ? 'bg-gradient-to-r from-[#E61E7A] via-[#FF5E4D] to-[#FFA800]'
+                        : 'bg-[#18181B]'
+                    }`}
+                  />
+                )}
+                <Icon
+                  className="relative z-10 w-[18px] h-[18px]"
+                  aria-hidden="true"
+                />
+                <span className="relative z-10 text-[10.5px] font-semibold leading-none">
+                  {item.mobileLabel || item.label}
+                </span>
+                {item.id === 'info' && unreadAlerts > 0 && (
+                  <span
+                    className={`absolute top-2 right-3 w-1.5 h-1.5 rounded-full z-10 ${
+                      vybeMode ? 'bg-[#FFD400]' : 'bg-[#E11D48]'
+                    }`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+      </div>
     </div>
   );
 };

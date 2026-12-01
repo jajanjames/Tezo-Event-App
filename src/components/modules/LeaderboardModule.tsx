@@ -1,308 +1,209 @@
-import React, { useMemo, useState } from 'react';
+import React from 'react';
 import { motion } from 'motion/react';
-import { ChevronDown } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import { useOuting } from '../../context/OutingContext';
 
 export const LeaderboardModule: React.FC = () => {
   const {
     rankedTeams,
+    members,
     scoreRecords,
     navigateToTeamRoster,
     vybeMode,
   } = useOuting();
-  const [selectedEvent, setSelectedEvent] = useState<string>('All events');
 
   const maxPoints = rankedTeams[0]?.totalPoints || 1;
-
-  // Unique event options for the "Event breakdown" dropdown filter
-  const eventOptions = useMemo(() => {
-    const unique = Array.from(
-      new Set(scoreRecords.map((rec) => rec.activityName))
-    );
-    return ['All events', ...unique];
-  }, [scoreRecords]);
-
-  // Filtered rows for the "Event breakdown" table
-  const filteredBreakdown = useMemo(() => {
-    if (selectedEvent === 'All events') return scoreRecords;
-    return scoreRecords.filter((rec) => rec.activityName === selectedEvent);
-  }, [scoreRecords, selectedEvent]);
-
-  // First 8 items for the "Recent points" feed
-  const recentPointsFeed = useMemo(
-    () => scoreRecords.slice(0, 8),
-    [scoreRecords]
-  );
+  const totalAwarded = scoreRecords.reduce((sum, rec) => sum + rec.points, 0);
 
   return (
-    <div className="space-y-10">
-      {/* SECTION 1: Points race Horizontal Pill Bars */}
-      <section className="studio-card rounded-3xl p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-          <div>
-            <div
-              className={`text-xs font-medium mb-1 ${
-                vybeMode ? 'text-[#ff1493]' : 'text-[#6D28D9]'
-              }`}
-            >
-              Live Standings · All {rankedTeams.length} Teams
-            </div>
-            <h1
-              className={`text-2xl sm:text-3xl font-display font-extrabold tracking-tight ${
-                vybeMode ? 'text-white' : 'text-zinc-950'
-              }`}
-            >
-              Points race
-            </h1>
-          </div>
-          <span
-            className={`text-xs font-mono ${
-              vybeMode ? 'text-purple-300/60' : 'text-zinc-400'
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div>
+          <div
+            className={`text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+              vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
             }`}
           >
-            Click any team to view its Captain & members
+            Live Standings · All {rankedTeams.length} Teams
+          </div>
+          <h1
+            className={`font-display font-extrabold tracking-tight ${
+              vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
+            }`}
+            style={{ fontSize: 'clamp(1.85rem, 1.35rem + 2vw, 2.75rem)' }}
+          >
+            Championship Standings
+          </h1>
+        </div>
+
+        <div
+          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-mono self-start sm:self-auto ${
+            vybeMode
+              ? 'bg-white/[0.06] border-white/12 text-[#EAD9F5]'
+              : 'bg-white border-[#E5E0D8] text-[#52525B]'
+          }`}
+        >
+          <Trophy
+            className={`w-3.5 h-3.5 ${
+              vybeMode ? 'text-[#FFD400]' : 'text-[#B45309]'
+            }`}
+            aria-hidden="true"
+          />
+          <span>{totalAwarded} total pts awarded</span>
+        </div>
+      </div>
+
+      {/* All-6 Precision Standings Card */}
+      <div className="studio-card rounded-3xl overflow-hidden">
+        <div
+          className={`px-5 sm:px-7 py-4 border-b flex flex-wrap items-center justify-between gap-2 ${
+            vybeMode ? 'border-white/10' : 'border-[#E5E0D8]'
+          }`}
+        >
+          <h2
+            className={`text-base font-display font-bold ${
+              vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
+            }`}
+          >
+            Points Race · All {rankedTeams.length} Squads
+          </h2>
+          <span
+            className={`text-xs ${
+              vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
+            }`}
+          >
+            Tap any squad to view roster
           </span>
         </div>
 
-        <div className="space-y-3.5">
+        <div
+          className={`divide-y ${
+            vybeMode ? 'divide-white/10' : 'divide-[#E5E0D8]'
+          }`}
+        >
           {rankedTeams.map((team, idx) => {
+            const captain = members.find(
+              (m) => m.teamId === team.id && m.isCaptain
+            );
             const pct = Math.max(
-              22,
+              14,
               Math.round((team.totalPoints / maxPoints) * 100)
             );
+            const deltaFromLeader = maxPoints - team.totalPoints;
 
             return (
-              <motion.button
+              <button
                 key={team.id}
                 type="button"
-                whileHover={{ x: 4 }}
-                whileTap={{ scale: 0.995 }}
                 onClick={() => navigateToTeamRoster(team.id)}
-                className="w-full flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-5 text-left group cursor-pointer"
+                className={`w-full px-5 sm:px-7 py-4.5 text-left transition-colors flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 cursor-pointer group ${
+                  vybeMode
+                    ? 'hover:bg-white/[0.04]'
+                    : 'hover:bg-[#F7F5F2]/80'
+                }`}
               >
-                <div className="w-full sm:w-52 shrink-0 flex items-center gap-3">
+                {/* Rank + Team Identity */}
+                <div className="flex items-center gap-3.5 sm:w-64 shrink-0 min-w-0">
                   <span
-                    className={`text-sm font-mono font-medium w-4 text-right ${
-                      vybeMode ? 'text-purple-300/80' : 'text-zinc-400'
+                    className={`w-7 h-7 rounded-full text-xs font-mono font-bold flex items-center justify-center shrink-0 ${
+                      idx === 0
+                        ? vybeMode
+                          ? 'bg-[#FFD400] text-[#1D003B]'
+                          : 'bg-[#18181B] text-white'
+                        : idx < 3
+                        ? vybeMode
+                          ? 'bg-white/12 text-[#FFF8EC]'
+                          : 'bg-[#EFECE6] text-[#18181B]'
+                        : vybeMode
+                        ? 'bg-white/[0.05] text-[#C4A3DB]'
+                        : 'bg-[#F7F5F2] text-[#71717A]'
                     }`}
                   >
-                    {idx + 1}
+                    {String(idx + 1).padStart(2, '0')}
                   </span>
-                  <span className="text-lg leading-none select-none">
+
+                  <span className="text-xl leading-none shrink-0">
                     {team.emoji}
                   </span>
-                  <span
-                    className={`text-[15px] sm:text-base font-display font-bold truncate transition-colors ${
-                      vybeMode
-                        ? 'text-white group-hover:text-[#ffd600]'
-                        : 'text-zinc-950 group-hover:text-[#6D28D9]'
-                    }`}
-                  >
-                    {team.name}
-                  </span>
+
+                  <div className="min-w-0">
+                    <div
+                      className={`text-sm sm:text-[15px] font-display font-bold truncate transition-colors ${
+                        vybeMode
+                          ? 'text-[#FFF8EC] group-hover:text-[#FFD400]'
+                          : 'text-[#18181B] group-hover:text-[#5B21B6]'
+                      }`}
+                    >
+                      {team.name}
+                    </div>
+                    {captain && (
+                      <div
+                        className={`text-xs truncate ${
+                          vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
+                        }`}
+                      >
+                        Capt. {captain.name}
+                      </div>
+                    )}
+                  </div>
                 </div>
 
-                <div
-                  className={`flex-1 h-9 rounded-full overflow-hidden relative flex items-center ${
-                    vybeMode ? 'bg-white/[0.05]' : 'bg-zinc-100'
-                  }`}
-                >
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${pct}%` }}
-                    transition={{
-                      type: 'spring',
-                      stiffness: 140,
-                      damping: 24,
-                      delay: idx * 0.05,
-                    }}
-                    className="h-full rounded-full flex items-center justify-end px-4 shadow-sm"
-                    style={{
-                      background: `linear-gradient(90deg, ${team.gradientFrom} 0%, ${team.gradientTo} 100%)`,
-                    }}
+                {/* Slim Precision Progress Track */}
+                <div className="flex-1 flex items-center gap-4 min-w-0">
+                  <div
+                    className={`flex-1 h-2.5 rounded-full overflow-hidden ${
+                      vybeMode ? 'bg-white/10' : 'bg-[#EFECE6]'
+                    }`}
                   >
-                    <span className="text-xs sm:text-[13px] font-mono font-extrabold tabular-nums tracking-tight text-white drop-shadow-2xs">
-                      {team.totalPoints} PTS
+                    <motion.div
+                      initial={{ width: 0 }}
+                      animate={{ width: `${pct}%` }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 150,
+                        damping: 24,
+                        delay: idx * 0.05,
+                      }}
+                      className="h-full rounded-full"
+                      style={{
+                        background: vybeMode
+                          ? `linear-gradient(90deg, ${team.gradientFrom} 0%, ${team.gradientTo} 100%)`
+                          : team.accentHex,
+                      }}
+                    />
+                  </div>
+
+                  <div className="flex items-baseline gap-2.5 shrink-0 text-right">
+                    <span
+                      className={`text-[11px] font-mono hidden md:inline w-14 ${
+                        idx === 0
+                          ? vybeMode
+                            ? 'text-[#FFD400]'
+                            : 'text-[#5B21B6]'
+                          : vybeMode
+                          ? 'text-[#C4A3DB]'
+                          : 'text-[#71717A]'
+                      }`}
+                    >
+                      {idx === 0 ? 'Leader' : `-${deltaFromLeader} pts`}
                     </span>
-                  </motion.div>
+                    <span
+                      className={`text-sm sm:text-base font-mono font-extrabold tabular-nums w-18 ${
+                        vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
+                      }`}
+                    >
+                      {team.totalPoints}{' '}
+                      <span className="text-[11px] font-semibold opacity-65">
+                        PTS
+                      </span>
+                    </span>
+                  </div>
                 </div>
-              </motion.button>
+              </button>
             );
           })}
         </div>
-      </section>
-
-      {/* SECTION 2: Two-Column Matrix — "Recent points" & "Event breakdown" */}
-      <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Card: Recent points */}
-        <div className="studio-card rounded-3xl p-6 sm:p-8">
-          <h2
-            className={`text-xl font-display font-bold mb-6 ${
-              vybeMode ? 'text-white' : 'text-zinc-950'
-            }`}
-          >
-            Recent points
-          </h2>
-
-          <ul className="space-y-4">
-            {recentPointsFeed.map((rec) => {
-              const team = rankedTeams.find((t) => t.id === rec.teamId);
-              return (
-                <motion.li
-                  key={rec.id}
-                  whileHover={{ x: 3 }}
-                  className="flex items-baseline gap-3 text-sm sm:text-[14.5px] leading-snug"
-                >
-                  <span
-                    className="w-2 h-2 rounded-full bg-[#ff1493] shrink-0 translate-y-0.5"
-                    style={{
-                      boxShadow: vybeMode
-                        ? '0 0 8px rgba(255, 20, 147, 0.7)'
-                        : 'none',
-                    }}
-                  />
-                  <div
-                    className={
-                      vybeMode ? 'text-purple-100/90' : 'text-zinc-700'
-                    }
-                  >
-                    <button
-                      type="button"
-                      onClick={() => team && navigateToTeamRoster(team.id)}
-                      className={`font-bold hover:underline cursor-pointer ${
-                        vybeMode ? 'text-white' : 'text-zinc-950'
-                      }`}
-                    >
-                      {team?.name}
-                    </button>{' '}
-                    <span>scored</span>{' '}
-                    <span
-                      className={`font-mono font-extrabold tabular-nums ${
-                        vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
-                      }`}
-                    >
-                      +{rec.points}
-                    </span>{' '}
-                    <span>in {rec.activityName}</span>{' '}
-                    <span
-                      className={`text-xs font-mono ml-1.5 ${
-                        vybeMode ? 'text-purple-300/65' : 'text-zinc-400'
-                      }`}
-                    >
-                      {rec.timestamp}
-                    </span>
-                  </div>
-                </motion.li>
-              );
-            })}
-          </ul>
-        </div>
-
-        {/* Right Card: Event breakdown */}
-        <div className="studio-card rounded-3xl p-6 sm:p-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-            <h2
-              className={`text-xl font-display font-bold ${
-                vybeMode ? 'text-white' : 'text-zinc-950'
-              }`}
-            >
-              Event breakdown
-            </h2>
-
-            <div className="relative">
-              <select
-                value={selectedEvent}
-                onChange={(e) => setSelectedEvent(e.target.value)}
-                aria-label="Filter by event"
-                className={`appearance-none pl-3.5 pr-9 py-1.5 rounded-full text-xs sm:text-sm font-medium transition-colors cursor-pointer focus:outline-none ${
-                  vybeMode
-                    ? 'bg-white/[0.07] text-white hover:bg-white/[0.12]'
-                    : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200'
-                }`}
-              >
-                {eventOptions.map((ev) => (
-                  <option
-                    key={ev}
-                    value={ev}
-                    className={
-                      vybeMode
-                        ? 'bg-[#1d0636] text-white'
-                        : 'bg-white text-zinc-900'
-                    }
-                  >
-                    {ev}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown
-                className={`w-4 h-4 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 ${
-                  vybeMode ? 'text-purple-300' : 'text-zinc-400'
-                }`}
-              />
-            </div>
-          </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr
-                  className={`border-b text-xs font-medium ${
-                    vybeMode
-                      ? 'border-white/10 text-purple-300/75'
-                      : 'border-zinc-200 text-zinc-400'
-                  }`}
-                >
-                  <th className="pb-3 font-medium">Team</th>
-                  <th className="pb-3 font-medium">Activity</th>
-                  <th className="pb-3 font-medium text-right">Points</th>
-                </tr>
-              </thead>
-              <tbody
-                className={`divide-y text-sm ${
-                  vybeMode ? 'divide-white/[0.06]' : 'divide-zinc-100'
-                }`}
-              >
-                {filteredBreakdown.map((rec) => {
-                  const team = rankedTeams.find((t) => t.id === rec.teamId);
-                  return (
-                    <tr
-                      key={rec.id}
-                      onClick={() => team && navigateToTeamRoster(team.id)}
-                      className={`transition-colors cursor-pointer ${
-                        vybeMode
-                          ? 'hover:bg-white/[0.03]'
-                          : 'hover:bg-zinc-50/80'
-                      }`}
-                    >
-                      <td
-                        className={`py-3.5 pr-4 font-semibold whitespace-nowrap ${
-                          vybeMode ? 'text-white' : 'text-zinc-950'
-                        }`}
-                      >
-                        {team?.emoji} {team?.name}
-                      </td>
-                      <td
-                        className={`py-3.5 pr-4 text-xs sm:text-[13.5px] ${
-                          vybeMode ? 'text-purple-200/75' : 'text-zinc-600'
-                        }`}
-                      >
-                        {rec.activityName}
-                      </td>
-                      <td
-                        className={`py-3.5 text-right font-mono font-extrabold tabular-nums whitespace-nowrap ${
-                          vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
-                        }`}
-                      >
-                        +{rec.points}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
+      </div>
     </div>
   );
 };

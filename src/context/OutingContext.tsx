@@ -1,7 +1,9 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   AnnouncementItem,
   GalleryItem,
+  InfoSubTab,
   ModuleId,
   RetreatDay,
   ScheduleActivity,
@@ -28,9 +30,11 @@ export interface RankedTeam extends Team {
 interface OutingContextValue {
   activeModule: ModuleId;
   setActiveModule: (module: ModuleId) => void;
+  infoSubTab: InfoSubTab;
+  setInfoSubTab: (tab: InfoSubTab) => void;
   vybeMode: boolean;
   setVybeMode: (value: boolean) => void;
-  toggleVybeMode: () => void;
+  toggleVybeMode: (origin?: { x: number; y: number }) => void;
   role: UserRole;
   setRole: (role: UserRole) => void;
   selectedTeamId: string;
@@ -72,132 +76,174 @@ interface OutingContextValue {
   resetAllData: () => void;
 }
 
-const STORAGE_KEY = 'vybe_2026_outing_portal_state_v7';
+const STORAGE_KEY = 'vybe_2026_outing_portal_state_v13';
+const DATA_VERSION = 'vybe-6-teams-qa-2026-12-01';
+const LEGACY_STORAGE_KEYS = [
+  'vybe_2026_outing_portal_state_v7',
+  'vybe_2026_outing_portal_state_v8',
+  'vybe_2026_outing_portal_state_v9',
+  'vybe_2026_outing_portal_state_v10',
+  'vybe_2026_outing_portal_state_v11',
+  'vybe_2026_outing_portal_state_v12',
+];
+
+function readSavedState(): Record<string, unknown> | null {
+  if (typeof window === 'undefined' || typeof window.localStorage === 'undefined') {
+    return null;
+  }
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (!saved) return null;
+    const parsed = JSON.parse(saved);
+    if (!parsed || parsed.dataVersion !== DATA_VERSION) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 const OutingContext = createContext<OutingContextValue | undefined>(undefined);
 
 export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeModule, setActiveModule] = useState<ModuleId>('overview');
+  const [activeModuleState, setActiveModuleState] = useState<ModuleId>('overview');
+  const [infoSubTab, setInfoSubTab] = useState<InfoSubTab>('all');
   const [role, setRole] = useState<UserRole>('employee');
   const [selectedTeamId, setSelectedTeamId] = useState<string>(INITIAL_TEAMS[0].id);
 
+  const setActiveModule = (module: ModuleId) => {
+    if (module === 'announcements') {
+      setInfoSubTab('updates');
+      setActiveModuleState('info');
+      return;
+    }
+    if (module === 'destination') {
+      setInfoSubTab('venue');
+      setActiveModuleState('info');
+      return;
+    }
+    if (module === 'theme') {
+      setInfoSubTab('theme');
+      setActiveModuleState('info');
+      return;
+    }
+    if (module === 'info') {
+      setInfoSubTab('all');
+    }
+    setActiveModuleState(module);
+  };
+
+  const activeModule = activeModuleState;
+
   // Global visual theme: defaults to VYBE Mode ON (true) per user request
   const [vybeMode, setVybeMode] = useState<boolean>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.vybeMode === 'boolean') return parsed.vybeMode;
-      }
-    } catch {
-      // ignore storage errors
-    }
+    const parsed = readSavedState();
+    if (parsed && typeof parsed.vybeMode === 'boolean') return parsed.vybeMode;
     return true;
   });
 
   const [teams, setTeams] = useState<Team[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.teams) return parsed.teams;
-      }
-    } catch {
-      // ignore storage errors
+    const parsed = readSavedState();
+    if (
+      parsed &&
+      Array.isArray(parsed.teams) &&
+      parsed.teams.length === INITIAL_TEAMS.length
+    ) {
+      return parsed.teams as Team[];
     }
     return INITIAL_TEAMS;
   });
 
   const [members, setMembers] = useState<TeamMember[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.members) return parsed.members;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.members)) {
+      return parsed.members as TeamMember[];
     }
     return INITIAL_MEMBERS;
   });
 
   const [schedule, setSchedule] = useState<ScheduleActivity[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.schedule) return parsed.schedule;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.schedule)) {
+      return parsed.schedule as ScheduleActivity[];
     }
     return INITIAL_SCHEDULE;
   });
 
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.bookmarkedIds) return parsed.bookmarkedIds;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.bookmarkedIds)) {
+      return parsed.bookmarkedIds as string[];
     }
     return ['act-103', 'act-202', 'act-205'];
   });
 
   const [scoreRecords, setScoreRecords] = useState<ScoreRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.scoreRecords) return parsed.scoreRecords;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.scoreRecords)) {
+      return parsed.scoreRecords as ScoreRecord[];
     }
     return INITIAL_SCORE_RECORDS;
   });
 
   const [gallery, setGallery] = useState<GalleryItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.gallery) return parsed.gallery;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.gallery)) {
+      return parsed.gallery as GalleryItem[];
     }
     return INITIAL_GALLERY;
   });
 
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.announcements) return parsed.announcements;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.announcements)) {
+      return parsed.announcements as AnnouncementItem[];
     }
     return INITIAL_ANNOUNCEMENTS;
   });
 
   const [checkedPackingIds, setCheckedPackingIds] = useState<string[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.checkedPackingIds) return parsed.checkedPackingIds;
-      }
-    } catch {
-      // ignore
+    const parsed = readSavedState();
+    if (parsed && Array.isArray(parsed.checkedPackingIds)) {
+      return parsed.checkedPackingIds as string[];
     }
     return ['pack-1', 'pack-2'];
   });
+
+  // Clear legacy storage keys and recover automatically if React Fast Refresh preserved stale 8-team state
+  useEffect(() => {
+    try {
+      LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      // ignore storage errors
+    }
+
+    const expectedT1Captain = INITIAL_MEMBERS.find(
+      (m) => m.teamId === 'team-01' && m.isCaptain
+    );
+    const currentT1Captain = members.find(
+      (m) => m.teamId === 'team-01' && m.isCaptain
+    );
+    const isStaleState =
+      teams.length !== INITIAL_TEAMS.length ||
+      !teams.every(
+        (t, idx) => t.id === INITIAL_TEAMS[idx]?.id && Boolean(t.gradientFrom)
+      ) ||
+      !currentT1Captain ||
+      currentT1Captain.name !== expectedT1Captain?.name ||
+      !members.some((m) => m.teamId === 'team-03' && m.name === 'Jajan James');
+
+    if (isStaleState) {
+      setTeams(INITIAL_TEAMS);
+      setMembers(INITIAL_MEMBERS);
+      setSchedule(INITIAL_SCHEDULE);
+      setScoreRecords(INITIAL_SCORE_RECORDS);
+      setGallery(INITIAL_GALLERY);
+      setAnnouncements(INITIAL_ANNOUNCEMENTS);
+      setSelectedTeamId(INITIAL_TEAMS[0].id);
+    } else if (!teams.some((t) => t.id === selectedTeamId)) {
+      setSelectedTeamId(INITIAL_TEAMS[0].id);
+    }
+  }, [teams, members, selectedTeamId]);
 
   // Sync global theme attribute on document root for seamless CSS variable transitions
   useEffect(() => {
@@ -212,6 +258,7 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          dataVersion: DATA_VERSION,
           vybeMode,
           teams,
           members,
@@ -251,15 +298,75 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       };
     });
 
-    computed.sort((a, b) => b.totalPoints - a.totalPoints);
+    computed.sort(
+      (a, b) =>
+        b.totalPoints - a.totalPoints ||
+        b.winsCount - a.winsCount ||
+        a.code.localeCompare(b.code)
+    );
     return computed.map((item, idx) => ({
       ...item,
       rank: idx + 1,
     }));
   }, [teams, scoreRecords]);
 
-  const toggleVybeMode = () => {
-    setVybeMode((prev) => !prev);
+  const toggleVybeMode = (origin?: { x: number; y: number }) => {
+    const nextValue = !vybeMode;
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const docWithTransition = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> };
+    };
+
+    if (!docWithTransition.startViewTransition || prefersReducedMotion) {
+      setVybeMode(nextValue);
+      return;
+    }
+
+    const x =
+      origin && (origin.x > 0 || origin.y > 0)
+        ? origin.x
+        : window.innerWidth / 2;
+    const y =
+      origin && (origin.x > 0 || origin.y > 0)
+        ? origin.y
+        : Math.min(220, window.innerHeight / 3);
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const transition = docWithTransition.startViewTransition(() => {
+      flushSync(() => {
+        setVybeMode(nextValue);
+        document.documentElement.setAttribute(
+          'data-theme',
+          nextValue ? 'vybe' : 'work'
+        );
+      });
+    });
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 620,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+      })
+      .catch(() => {
+        // ignore aborted transitions
+      });
   };
 
   const navigateToTeamRoster = (teamId: string) => {
@@ -306,6 +413,12 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     note: string;
     awardedBy: string;
   }) => {
+    if (
+      !Number.isFinite(payload.points) ||
+      !teams.some((t) => t.id === payload.teamId)
+    ) {
+      return;
+    }
     const newRecord: ScoreRecord = {
       id: `scr-${Date.now()}`,
       teamId: payload.teamId,
@@ -396,8 +509,11 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   };
 
   const resetAllData = () => {
-    localStorage.removeItem(STORAGE_KEY);
+    if (typeof window !== 'undefined' && typeof window.localStorage !== 'undefined') {
+      window.localStorage.removeItem(STORAGE_KEY);
+    }
     setVybeMode(true);
+    setSelectedTeamId(INITIAL_TEAMS[0].id);
     setTeams(INITIAL_TEAMS);
     setMembers(INITIAL_MEMBERS);
     setSchedule(INITIAL_SCHEDULE);
@@ -413,6 +529,8 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       value={{
         activeModule,
         setActiveModule,
+        infoSubTab,
+        setInfoSubTab,
         vybeMode,
         setVybeMode,
         toggleVybeMode,

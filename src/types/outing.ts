@@ -1,5 +1,6 @@
 export type ModuleId =
   | 'overview'
+  | 'info'
   | 'theme'
   | 'destination'
   | 'schedule'
@@ -8,6 +9,8 @@ export type ModuleId =
   | 'leaderboard'
   | 'gallery'
   | 'announcements';
+
+export type InfoSubTab = 'all' | 'updates' | 'venue' | 'theme';
 
 export type UserRole = 'employee' | 'organizer';
 

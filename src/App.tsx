@@ -7,13 +7,11 @@ import React from 'react';
 import { OutingProvider, useOuting } from './context/OutingContext';
 import { PortalLayout } from './components/PortalLayout';
 import { OverviewModule } from './components/modules/OverviewModule';
-import { ThemeRevealModule } from './components/modules/ThemeRevealModule';
-import { DestinationModule } from './components/modules/DestinationModule';
+import { EventInfoModule } from './components/modules/EventInfoModule';
 import { ScheduleModule } from './components/modules/ScheduleModule';
 import { TeamsModule } from './components/modules/TeamsModule';
 import { LeaderboardModule } from './components/modules/LeaderboardModule';
 import { GalleryModule } from './components/modules/GalleryModule';
-import { AnnouncementsModule } from './components/modules/AnnouncementsModule';
 
 const ActiveModuleRouter: React.FC = () => {
   const { activeModule } = useOuting();
@@ -21,10 +19,11 @@ const ActiveModuleRouter: React.FC = () => {
   switch (activeModule) {
     case 'overview':
       return <OverviewModule />;
+    case 'info':
     case 'theme':
-      return <ThemeRevealModule />;
     case 'destination':
-      return <DestinationModule />;
+    case 'announcements':
+      return <EventInfoModule />;
     case 'schedule':
       return <ScheduleModule />;
     case 'teams':
@@ -34,8 +33,6 @@ const ActiveModuleRouter: React.FC = () => {
       return <LeaderboardModule />;
     case 'gallery':
       return <GalleryModule />;
-    case 'announcements':
-      return <AnnouncementsModule />;
     default:
       return <OverviewModule />;
   }

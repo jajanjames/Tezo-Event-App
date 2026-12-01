@@ -5,36 +5,105 @@
     --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+    --target-size: 24px;
+
+    /* Crisp Warm Paper (Work Mode / White Mode) */
+    color-scheme: light;
+    --bg-canvas: #F7F5F2;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #EFECE6;
+    --border-hairline: #E5E0D8;
+    --border-strong: #CFC8BC;
+    --text-primary: #18181B;
+    --text-secondary: #52525B;
+    --text-muted: #71717A;
+    --accent-primary: #5B21B6;
+    --accent-highlight: #B45309;
+    --focus-ring: #5B21B6;
+  }
+
+  html[data-theme="vybe"] {
+    /* VYBE 2026 Poster Palette: Deep Royal Violet -> Sunset Magenta -> Solar Gold */
+    color-scheme: dark;
+    --bg-canvas: #1D003B;
+    --bg-surface: rgba(46, 5, 82, 0.72);
+    --bg-subtle: rgba(68, 8, 108, 0.56);
+    --border-hairline: rgba(255, 255, 255, 0.11);
+    --border-strong: rgba(255, 212, 0, 0.38);
+    --text-primary: #FFF8EC;
+    --text-secondary: #EAD9F5;
+    --text-muted: #C4A3DB;
+    --accent-primary: #E61E7A;
+    --accent-highlight: #FFD400;
+    --focus-ring: #FFD400;
+  }
+
+  @media (pointer: coarse) {
+    :root {
+      --target-size: 44px;
+    }
+  }
+
+  html {
+    scroll-padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    transition: background-color 350ms cubic-bezier(0.16, 1, 0.3, 1),
-      color 350ms cubic-bezier(0.16, 1, 0.3, 1);
+    transition: background-color 300ms ease, color 300ms ease;
   }
 
-  /* VYBE Mode — Exact Royal Indigo-Purple & Sunset Horizon Palette from final_1x_adb824ac.png */
-  html[data-theme="vybe"] body {
-    background-color: #120024;
-    color: #fff8ec;
-  }
-
-  /* Work Mode — Crisp Minimal Alabaster & Slate */
-  html[data-theme="work"] body {
-    background-color: #f6f4f0;
-    color: #09090b;
-  }
-
-  h1, h2, h3, h4, .font-display {
+  h1, h2, h3 {
     font-family: var(--font-display);
     letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+
+  h4, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  p, li {
+    text-wrap: pretty;
   }
 
   .font-mono {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
+  }
+
+  :where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+/* View Transition API: smooth radial wipe between White Work Mode and VYBE Mode */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 2;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }
 
@@ -42,62 +111,74 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Minimal Borderless-Feel Surface with Specular Top Highlight & Soft Glow */
+/* Seamless Card Surfaces: Crisp Flat in Work Mode, Poster-Matched Translucent Violet-Magenta in VYBE Mode */
 .studio-card {
-  background-color: #ffffff;
-  border: 1px solid rgba(9, 9, 11, 0.05);
-  box-shadow: 0 8px 30px -12px rgba(9, 9, 11, 0.06);
-  transition: background-color 300ms ease,
-    border-color 300ms ease,
-    box-shadow 300ms ease,
-    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  box-shadow: 0 2px 10px -4px rgba(15, 12, 20, 0.06);
+  transition: background-color 240ms ease,
+    border-color 240ms ease,
+    box-shadow 240ms ease,
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html[data-theme="vybe"] .studio-card {
   background: linear-gradient(
-    180deg,
-    rgba(48, 4, 92, 0.62) 0%,
-    rgba(28, 2, 56, 0.72) 100%
+    165deg,
+    rgba(66, 8, 108, 0.68) 0%,
+    rgba(35, 2, 64, 0.82) 100%
   );
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  box-shadow: 0 20px 44px -18px rgba(5, 0, 14, 0.65),
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 18px 42px -18px rgba(10, 0, 24, 0.72),
+    inset 0 1px 0 0 rgba(255, 212, 0, 0.14);
+  backdrop-filter: blur(18px);
 }
 
 .studio-card-hover:hover {
-  border-color: rgba(9, 9, 11, 0.14);
-  box-shadow: 0 14px 34px -12px rgba(9, 9, 11, 0.1);
+  border-color: var(--border-strong);
+  box-shadow: 0 8px 22px -10px rgba(15, 12, 20, 0.12);
 }
 
 html[data-theme="vybe"] .studio-card-hover:hover {
-  border-color: rgba(255, 20, 147, 0.35);
-  box-shadow: 0 22px 48px -16px rgba(255, 20, 147, 0.18),
-    inset 0 1px 0 0 rgba(255, 214, 0, 0.22);
+  border-color: rgba(255, 212, 0, 0.38);
+  box-shadow: 0 22px 48px -18px rgba(230, 30, 122, 0.25),
+    inset 0 1px 0 0 rgba(255, 212, 0, 0.24);
 }
 
-/* Soft Companion Bento Card */
 .bento-side-card {
-  background-color: #ffffff;
-  border: 1px solid rgba(9, 9, 11, 0.04);
-  transition: background-color 300ms ease, border-color 300ms ease;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-hairline);
+  transition: background-color 240ms ease, border-color 240ms ease;
 }
 
-html[data-theme="vybe"] .bento-side-card {
-  background-color: rgba(38, 3, 74, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+/* Seamless VYBE 2026 Poster Sky & Sunset Horizon Atmosphere */
+.vybe-poster-backdrop {
+  background:
+    radial-gradient(62% 46% at 86% 24%, rgba(255, 174, 0, 0.24) 0%, rgba(230, 30, 122, 0.16) 42%, transparent 74%),
+    radial-gradient(52% 42% at 12% 10%, rgba(255, 42, 133, 0.22) 0%, transparent 72%),
+    linear-gradient(180deg, #2B0057 0%, #520476 28%, #8E0B6C 56%, #3A025E 84%, #1D003B 100%);
 }
 
-/* Subtle ambient VYBE hero glow matching the magenta-gold horizon */
-.vybe-ambient-glow {
-  background: radial-gradient(
-      65% 110% at 85% 0%,
-      rgba(255, 20, 147, 0.18) 0%,
-      transparent 70%
-    ),
-    radial-gradient(
-      55% 95% at 10% 100%,
-      rgba(74, 0, 143, 0.24) 0%,
-      transparent 70%
-    );
+.vybe-sunset-gradient {
+  background: linear-gradient(90deg, #E61E7A 0%, #FF6B3D 55%, #FFD400 100%);
+}
+
+.vybe-gold-gradient {
+  background: linear-gradient(135deg, #FFD400 0%, #FF9E00 100%);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (pointer: coarse) {
+  .touch-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
 }

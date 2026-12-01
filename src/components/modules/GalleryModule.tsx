@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Check, Download, Maximize2, X } from 'lucide-react';
 import { useOuting } from '../../context/OutingContext';
@@ -9,6 +9,15 @@ export const GalleryModule: React.FC = () => {
 
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
   const [downloadedId, setDownloadedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!lightboxItem) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxItem(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxItem]);
 
   // Only show pure photography items
   const photosOnly = gallery.filter((item) => Boolean(item.imageSrc));
@@ -49,80 +58,81 @@ export const GalleryModule: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Minimal Header */}
-      <div className="flex items-end justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <div
-            className={`text-xs font-semibold uppercase tracking-wider mb-2 ${
-              vybeMode ? 'text-[#ff1f8f]' : 'text-[#6D28D9]'
-            }`}
+            className={`text-xs font-semibold uppercase tracking-wider mb-1.5 ${vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
+              }`}
           >
             Gallery
           </div>
           <h1
-            className={`text-3xl sm:text-4xl font-display font-extrabold tracking-tight ${
-              vybeMode ? 'text-white' : 'text-zinc-950'
-            }`}
+            className={`font-display font-extrabold tracking-tight ${vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
+              }`}
+            style={{ fontSize: 'clamp(1.85rem, 1.35rem + 2vw, 2.75rem)' }}
           >
             Photos
           </h1>
         </div>
 
         <span
-          className={`text-xs font-mono ${
-            vybeMode ? 'text-purple-300/60' : 'text-zinc-400'
-          }`}
+          className={`text-xs font-mono ${vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
+            }`}
         >
           {photosOnly.length} photos · Click to view or download
         </span>
       </div>
 
-      {/* Pure Edge-to-Edge Photo Grid — Zero Captions or Descriptions */}
+      {/* Edge-to-Edge Photo Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
         {photosOnly.map((item) => {
           const isDownloaded = downloadedId === item.id;
+          const labelText = item.title.replace(/-/g, ' ');
 
           return (
             <motion.div
               key={item.id}
-              whileHover={{ y: -4 }}
+              whileHover={{ y: -3 }}
               transition={{ type: 'spring', stiffness: 380, damping: 28 }}
-              onClick={() => setLightboxItem(item)}
-              className={`group relative aspect-[4/3] rounded-3xl overflow-hidden cursor-pointer border ${
-                vybeMode
-                  ? 'bg-[#1b0633] border-[#b166ff]/20'
-                  : 'bg-zinc-100 border-zinc-200/80'
-              }`}
+              className={`group relative aspect-[4/3] rounded-3xl overflow-hidden border ${vybeMode
+                ? 'bg-[#26004D] border-white/12'
+                : 'bg-[#EFECE6] border-[#E5E0D8]'
+                }`}
             >
-              <img
-                src={item.imageSrc}
-                alt=""
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
-              />
+              <button
+                type="button"
+                onClick={() => setLightboxItem(item)}
+                aria-label={`View ${labelText}`}
+                className="block w-full h-full cursor-pointer focus:outline-none"
+              >
+                <img
+                  src={item.imageSrc}
+                  alt={labelText}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                />
+                <div className="pointer-events-none absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-300" />
+              </button>
 
-              {/* Subtle Top-Right & Bottom-Right Floating Glass Action Buttons on Hover */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
-              <div className="absolute bottom-3.5 right-3.5 flex items-center gap-2 opacity-95 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200">
+              <div className="absolute bottom-3.5 right-3.5 z-10 flex items-center gap-2 opacity-95 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 transition-opacity duration-200">
                 <motion.button
                   type="button"
-                  whileHover={{ scale: 1.06 }}
+                  whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.94 }}
                   onClick={(e) => handleDownloadPhoto(item, e)}
-                  aria-label="Download photo"
-                  className={`px-3.5 py-2 rounded-full backdrop-blur-md text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg transition-colors cursor-pointer ${
-                    isDownloaded
-                      ? 'bg-[#ffd600] text-[#120424]'
-                      : 'bg-black/75 hover:bg-[#ff1f8f] text-white'
-                  }`}
+                  aria-label={`Download ${labelText}`}
+                  className={`min-h-[38px] px-3.5 py-2 rounded-full backdrop-blur-md text-xs font-semibold inline-flex items-center gap-1.5 shadow-lg transition-colors cursor-pointer ${isDownloaded
+                    ? 'bg-[#FFD400] text-[#1D003B]'
+                    : 'bg-black/75 hover:bg-[#E61E7A] text-white'
+                    }`}
                 >
                   {isDownloaded ? (
                     <>
-                      <Check className="w-3.5 h-3.5" />
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Saved</span>
                     </>
                   ) : (
                     <>
-                      <Download className="w-3.5 h-3.5" />
+                      <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Download</span>
                     </>
                   )}
@@ -130,14 +140,11 @@ export const GalleryModule: React.FC = () => {
 
                 <button
                   type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setLightboxItem(item);
-                  }}
-                  aria-label="Expand photo"
-                  className="p-2 rounded-full bg-black/65 hover:bg-black/85 backdrop-blur-md text-white transition-colors cursor-pointer"
+                  onClick={() => setLightboxItem(item)}
+                  aria-label={`Expand ${labelText}`}
+                  className="min-w-[38px] min-h-[38px] rounded-full bg-black/70 hover:bg-black/90 backdrop-blur-md text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <Maximize2 className="w-3.5 h-3.5" />
+                  <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
                 </button>
               </div>
             </motion.div>
@@ -145,7 +152,7 @@ export const GalleryModule: React.FC = () => {
         })}
       </div>
 
-      {/* Pure Photo Lightbox Modal — Only Photo + Download + Close */}
+      {/* Photo Lightbox Modal */}
       <AnimatePresence>
         {lightboxItem && (
           <motion.div
@@ -156,6 +163,9 @@ export const GalleryModule: React.FC = () => {
             className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={lightboxItem.title.replace(/-/g, ' ')}
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
@@ -164,8 +174,8 @@ export const GalleryModule: React.FC = () => {
             >
               <img
                 src={lightboxItem.imageSrc}
-                alt=""
-                className="w-full max-h-[82vh] object-contain"
+                alt={lightboxItem.title.replace(/-/g, ' ')}
+                className="w-full max-h-[82dvh] object-contain"
               />
 
               {/* Floating Controls */}
@@ -175,19 +185,19 @@ export const GalleryModule: React.FC = () => {
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.96 }}
                   onClick={(e) => handleDownloadPhoto(lightboxItem, e)}
-                  className="px-4 py-2 rounded-full bg-[#ffd600] text-[#120424] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
+                  className="min-h-[44px] px-4 py-2 rounded-full bg-[#FFD400] text-[#1D003B] text-xs font-bold inline-flex items-center gap-1.5 shadow-lg cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Download</span>
                 </motion.button>
 
                 <button
                   type="button"
                   onClick={() => setLightboxItem(null)}
-                  aria-label="Close photo"
-                  className="p-2 rounded-full bg-black/70 hover:bg-black text-white transition-colors cursor-pointer"
+                  aria-label="Close photo dialog"
+                  className="min-w-[44px] min-h-[44px] rounded-full bg-black/75 hover:bg-black text-white flex items-center justify-center transition-colors cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-4 h-4" aria-hidden="true" />
                 </button>
               </div>
             </motion.div>

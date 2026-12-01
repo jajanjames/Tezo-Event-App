@@ -1,18 +1,17 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpDown,
   Check,
   Crown,
-  Image as ImageIcon,
   Pencil,
   Search,
   Sparkles,
   Trophy,
+  Users,
   X,
 } from 'lucide-react';
 import { useOuting } from '../../context/OutingContext';
-import { OUTING_META } from '../../data/initialOutingData';
 
 type SortOrder = 'default' | 'az' | 'za';
 
@@ -38,7 +37,17 @@ export const TeamsModule: React.FC = () => {
   const [sortOrder, setSortOrder] = useState<SortOrder>('default');
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState<string>('');
-  const [teamsPosterOpen, setTeamsPosterOpen] = useState(false);
+  const [allSquadsOpen, setAllSquadsOpen] = useState(false);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  useEffect(() => {
+    if (!allSquadsOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAllSquadsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [allSquadsOpen]);
 
   const teamMembers = useMemo(
     () => members.filter((m) => m.teamId === activeTeam?.id),
@@ -98,87 +107,122 @@ export const TeamsModule: React.FC = () => {
     setEditingTeamId(null);
   };
 
+  const handleTabKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    let nextIdx: number | null = null;
+    if (e.key === 'ArrowRight') nextIdx = (idx + 1) % orderedTeams.length;
+    else if (e.key === 'ArrowLeft')
+      nextIdx = (idx - 1 + orderedTeams.length) % orderedTeams.length;
+    else if (e.key === 'Home') nextIdx = 0;
+    else if (e.key === 'End') nextIdx = orderedTeams.length - 1;
+
+    if (nextIdx !== null) {
+      e.preventDefault();
+      const targetTeam = orderedTeams[nextIdx];
+      if (targetTeam) {
+        setSelectedTeamId(targetTeam.id);
+        setEditingTeamId(null);
+        tabRefs.current[nextIdx]?.focus();
+      }
+    }
+  };
+
   if (!activeTeam) return null;
 
   return (
-    <div className="space-y-8">
-      {/* 1. MINIMAL EDITORIAL HEADER */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+    <div className="space-y-7 sm:space-y-8">
+      {/* 1. EDITORIAL HEADER */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
           <div
-            className={`text-xs font-medium mb-1.5 ${
-              vybeMode ? 'text-[#ff1493]' : 'text-[#6D28D9]'
+            className={`text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+              vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
             }`}
           >
-            8 Teams · 107 Attendees · VYBE 2026
+            {orderedTeams.length} Teams · {members.length} Attendees · VYBE 2026
           </div>
-          <h1 className="text-3xl sm:text-5xl font-display font-extrabold tracking-tight">
+          <h1
+            className="font-display font-extrabold tracking-tight"
+            style={{ fontSize: 'clamp(1.85rem, 1.35rem + 2vw, 2.75rem)' }}
+          >
             Meet the Teams
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
           <motion.button
             type="button"
-            whileHover={{ y: -2 }}
+            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.98 }}
-            onClick={() => setTeamsPosterOpen(true)}
-            className={`px-4 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+            onClick={() => setAllSquadsOpen(true)}
+            className={`min-h-[44px] px-4 py-2.5 rounded-full text-xs font-semibold border inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
               vybeMode
-                ? 'bg-white/[0.07] hover:bg-white/[0.13] text-white'
-                : 'bg-white hover:bg-zinc-100 text-zinc-800 shadow-2xs'
+                ? 'bg-white/[0.08] border-white/15 hover:bg-white/[0.14] text-[#FFF8EC]'
+                : 'bg-white border-[#E5E0D8] hover:border-[#CFC8BC] text-[#18181B]'
             }`}
           >
-            <ImageIcon className="w-3.5 h-3.5 text-[#ffd600]" />
-            <span>Official Roster Poster</span>
+            <Users
+              className={`w-4 h-4 ${
+                vybeMode ? 'text-[#FFD400]' : 'text-[#B45309]'
+              }`}
+              aria-hidden="true"
+            />
+            <span>All {orderedTeams.length} Squads Overview</span>
           </motion.button>
 
           <motion.button
             type="button"
-            whileHover={{ y: -2 }}
+            whileHover={{ y: -1 }}
             whileTap={{ scale: 0.98 }}
             onClick={() => setActiveModule('leaderboard')}
-            className={`px-4 py-2.5 rounded-full text-xs font-semibold inline-flex items-center gap-2 transition-colors cursor-pointer ${
+            className={`min-h-[44px] px-4 py-2.5 rounded-full text-xs font-bold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer ${
               vybeMode
-                ? 'bg-[#ffd600] text-[#180030] hover:bg-[#ffe142]'
-                : 'bg-zinc-950 text-white hover:bg-[#5B21B6]'
+                ? 'bg-gradient-to-r from-[#FFD400] to-[#FF9E00] text-[#1D003B] shadow-[0_6px_18px_rgba(255,168,0,0.35)] hover:brightness-105'
+                : 'bg-[#18181B] text-white hover:bg-[#5B21B6]'
             }`}
           >
-            <Trophy className="w-3.5 h-3.5" />
+            <Trophy className="w-4 h-4" aria-hidden="true" />
             <span>Leaderboard Podium</span>
           </motion.button>
         </div>
       </div>
 
-      {/* 2. SMOOTH HORIZONTAL TEAM 01–08 SLIDING PILL TABS */}
+      {/* 2. 6-TEAM SELECTOR */}
       <div
         role="tablist"
         aria-label="Select Team"
-        className={`p-1.5 rounded-2xl overflow-x-auto no-scrollbar ${
+        className={`p-1.5 rounded-2xl border ${
           vybeMode
-            ? 'bg-[#210242]/75 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.07)]'
-            : 'bg-white shadow-2xs'
+            ? 'bg-[#210045]/80 border-white/12'
+            : 'bg-white border-[#E5E0D8]'
         }`}
       >
-        <div className="grid grid-cols-4 sm:grid-cols-8 gap-1 min-w-[520px]">
-          {orderedTeams.map((team) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1.5">
+          {orderedTeams.map((team, idx) => {
             const isSelected = team.id === activeTeam.id;
             return (
               <button
                 key={team.id}
+                ref={(el) => {
+                  tabRefs.current[idx] = el;
+                }}
                 role="tab"
                 type="button"
                 aria-selected={isSelected}
+                tabIndex={isSelected ? 0 : -1}
+                onKeyDown={(e) => handleTabKeyDown(e, idx)}
                 onClick={() => {
                   setSelectedTeamId(team.id);
                   setEditingTeamId(null);
                 }}
-                className={`relative py-2.5 px-3 rounded-xl text-xs font-display font-bold transition-colors cursor-pointer select-none whitespace-nowrap flex items-center justify-center gap-1.5 ${
+                className={`relative min-h-[44px] py-2 px-3 rounded-xl text-xs font-display font-bold transition-colors cursor-pointer select-none flex items-center justify-center gap-1.5 ${
                   isSelected
                     ? 'text-white'
                     : vybeMode
-                    ? 'text-purple-200/65 hover:text-white'
-                    : 'text-zinc-500 hover:text-zinc-950'
+                    ? 'text-[#EAD9F5]/75 hover:text-[#FFF8EC] hover:bg-white/[0.06]'
+                    : 'text-[#52525B] hover:text-[#18181B] hover:bg-[#F7F5F2]'
                 }`}
               >
                 {isSelected && (
@@ -189,13 +233,17 @@ export const TeamsModule: React.FC = () => {
                       stiffness: 420,
                       damping: 32,
                     }}
-                    className="absolute inset-0 rounded-xl shadow-md"
+                    className="absolute inset-0 rounded-xl shadow-sm"
                     style={{
-                      background: `linear-gradient(135deg, ${team.gradientFrom} 0%, ${team.gradientTo} 100%)`,
+                      background: vybeMode
+                        ? `linear-gradient(135deg, ${team.gradientFrom} 0%, ${team.gradientTo} 100%)`
+                        : team.accentHex,
                     }}
                   />
                 )}
-                <span className="relative z-10 text-sm">{team.emoji}</span>
+                <span className="relative z-10 text-sm shrink-0">
+                  {team.emoji}
+                </span>
                 <span className="relative z-10 truncate">{team.name}</span>
               </button>
             );
@@ -207,175 +255,181 @@ export const TeamsModule: React.FC = () => {
       <AnimatePresence mode="wait">
         <motion.div
           key={activeTeam.id}
-          initial={{ opacity: 0, y: 10 }}
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -6 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
           className="space-y-8"
         >
-          {/* Minimal Borderless Captain Spotlight Card with Ambient Glow */}
+          {/* Clean Captain Spotlight Card */}
           {captain && (
-            <div className="relative rounded-3xl p-6 sm:p-9 overflow-hidden studio-card">
-              {/* Soft Team-Colored Ambient Glow Orb */}
-              {vybeMode && (
-                <div
-                  className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 rounded-full blur-3xl opacity-25"
-                  style={{ background: activeTeam.gradientTo }}
-                />
-              )}
-
-              <div className="relative z-10 flex flex-col md:flex-row items-center md:items-start gap-7 sm:gap-9">
-                {/* Left: Clean Captain Portrait with Subtle Offset Glow */}
+            <div className="rounded-3xl p-5 sm:p-8 studio-card">
+              <div className="flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
+                {/* Left: Clean Captain Portrait with Accent Frame */}
                 <div className="relative shrink-0">
                   <div
-                    className="pointer-events-none absolute -bottom-2 -left-2 w-full h-full rounded-3xl opacity-45"
+                    className="p-1 rounded-3xl"
                     style={{
-                      background: `linear-gradient(135deg, ${activeTeam.gradientFrom} 0%, ${activeTeam.gradientTo} 100%)`,
-                    }}
-                  />
-                  <img
-                    src={captain.avatarUrl}
-                    alt={captain.name}
-                    className="relative w-40 h-44 sm:w-48 sm:h-52 rounded-3xl object-cover shadow-xl"
-                  />
-                  <span
-                    className="absolute -bottom-2.5 right-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold text-white shadow-lg flex items-center gap-1"
-                    style={{
-                      background: `linear-gradient(135deg, ${activeTeam.gradientFrom} 0%, ${activeTeam.gradientTo} 100%)`,
+                      background: vybeMode
+                        ? `linear-gradient(135deg, ${activeTeam.gradientFrom} 0%, ${activeTeam.gradientTo} 100%)`
+                        : activeTeam.accentHex,
                     }}
                   >
-                    <Crown className="w-3 h-3" />
+                    <img
+                      src={captain.avatarUrl}
+                      alt={captain.name}
+                      className="w-36 h-40 sm:w-44 sm:h-48 rounded-[20px] object-cover block"
+                    />
+                  </div>
+                  <span
+                    className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 md:left-auto md:translate-x-0 md:right-3 px-3 py-1 rounded-full text-[11px] font-mono font-bold text-white shadow-md flex items-center gap-1 whitespace-nowrap"
+                    style={{
+                      background: vybeMode
+                        ? `linear-gradient(135deg, ${activeTeam.gradientFrom} 0%, ${activeTeam.gradientTo} 100%)`
+                        : activeTeam.accentHex,
+                    }}
+                  >
+                    <Crown className="w-3 h-3" aria-hidden="true" />
                     <span>Captain</span>
                   </span>
                 </div>
 
-                {/* Right: Captain Name, Editable Team Name, Narrative Bio & Fun Traits */}
+                {/* Right: Captain Name, Editable Team Name, Bio & Traits */}
                 <div className="flex-1 min-w-0 text-center md:text-left space-y-4">
                   <div className="flex flex-wrap items-center justify-center md:justify-between gap-3">
-                    {/* Editable Team Title + Code */}
                     <div className="flex items-center gap-2">
                       {editingTeamId === activeTeam.id ? (
                         <form
                           onSubmit={(e) => saveTeamName(e, activeTeam.id)}
                           className="flex items-center gap-1.5"
                         >
+                          <label htmlFor="rename-team-input" className="sr-only">
+                            Team name
+                          </label>
                           <input
+                            id="rename-team-input"
                             type="text"
                             value={draftName}
                             onChange={(e) => setDraftName(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') setEditingTeamId(null);
+                            }}
                             autoFocus
                             placeholder="Team name..."
-                            className={`px-3 py-1 rounded-xl text-xs font-bold border focus:outline-none ${
+                            className={`min-h-[40px] px-3 py-1.5 rounded-xl text-base sm:text-xs font-bold border focus:outline-none ${
                               vybeMode
-                                ? 'bg-[#15002c] border-[#ffd600] text-white'
-                                : 'bg-zinc-50 border-zinc-900 text-zinc-950'
+                                ? 'bg-[#1D003B] border-[#FFD400] text-[#FFF8EC]'
+                                : 'bg-[#F7F5F2] border-[#18181B] text-[#18181B]'
                             }`}
                           />
                           <button
                             type="submit"
-                            title="Save team name"
-                            className="p-1.5 rounded-lg bg-[#10b956] text-white cursor-pointer"
+                            aria-label="Save team name"
+                            className="min-w-[40px] min-h-[40px] rounded-xl bg-[#047857] text-white flex items-center justify-center cursor-pointer"
                           >
-                            <Check className="w-3.5 h-3.5" />
+                            <Check className="w-4 h-4" aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => setEditingTeamId(null)}
-                            className="p-1.5 rounded-lg bg-white/10 text-purple-200 cursor-pointer"
+                            aria-label="Cancel rename"
+                            className={`min-w-[40px] min-h-[40px] rounded-xl flex items-center justify-center cursor-pointer ${
+                              vybeMode
+                                ? 'bg-white/10 text-[#EAD9F5]'
+                                : 'bg-[#EFECE6] text-[#52525B]'
+                            }`}
                           >
-                            <X className="w-3.5 h-3.5" />
+                            <X className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </form>
                       ) : (
                         <div className="inline-flex items-center gap-2">
                           <span
-                            className={`text-xs font-mono font-bold uppercase tracking-wider ${
-                              vybeMode ? 'text-[#ffd600]' : 'text-[#6D28D9]'
-                            }`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono font-bold uppercase tracking-wider text-white"
+                            style={{
+                              background: vybeMode
+                                ? `linear-gradient(135deg, ${activeTeam.gradientFrom} 0%, ${activeTeam.gradientTo} 100%)`
+                                : activeTeam.accentHex,
+                            }}
                           >
-                            {activeTeam.emoji} {activeTeam.name}
+                            <span>{activeTeam.emoji}</span>
+                            <span>{activeTeam.name}</span>
                           </span>
                           <button
                             type="button"
-                            title="Rename team"
+                            aria-label={`Rename ${activeTeam.name}`}
                             onClick={() =>
                               startEditingTeam(activeTeam.id, activeTeam.name)
                             }
-                            className={`p-1 rounded-lg transition-colors cursor-pointer ${
+                            className={`min-w-[36px] min-h-[36px] rounded-full flex items-center justify-center transition-colors cursor-pointer ${
                               vybeMode
-                                ? 'text-purple-300/60 hover:text-[#ffd600] hover:bg-white/10'
-                                : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-100'
+                                ? 'text-[#C4A3DB] hover:text-[#FFD400] hover:bg-white/10'
+                                : 'text-[#71717A] hover:text-[#18181B] hover:bg-[#EFECE6]'
                             }`}
                           >
-                            <Pencil className="w-3.5 h-3.5" />
+                            <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       )}
                     </div>
 
-                    {/* Points & Rank Summary */}
                     <div
                       className={`text-xs font-mono font-bold ${
-                        vybeMode ? 'text-[#ffd600]' : 'text-zinc-700'
+                        vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
                       }`}
                     >
                       Rank #{activeTeam.rank} · {activeTeam.totalPoints} PTS
                     </div>
                   </div>
 
-                  {/* Captain Name & Role */}
                   <div>
-                    <h2 className="text-2xl sm:text-4xl font-display font-extrabold tracking-tight">
+                    <h2 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight">
                       {captain.name}
                     </h2>
                     <div
                       className={`text-xs sm:text-sm mt-1 ${
-                        vybeMode ? 'text-purple-200/75' : 'text-zinc-500'
+                        vybeMode ? 'text-[#EAD9F5]/80' : 'text-[#52525B]'
                       }`}
                     >
                       {captain.role} · {captain.employeeId || 'Emp. ID - 1810'}
                     </div>
                   </div>
 
-                  {/* Narrative Bio */}
                   <p
-                    className={`text-xs sm:text-sm leading-relaxed max-w-3xl ${
-                      vybeMode ? 'text-purple-100/80' : 'text-zinc-600'
+                    className={`text-sm leading-relaxed max-w-3xl ${
+                      vybeMode ? 'text-[#EAD9F5]/85' : 'text-[#52525B]'
                     }`}
                   >
                     {captain.bio}
                   </p>
 
-                  {/* Fun Traits Line */}
-                  <div className="pt-1">
-                    <span
-                      className={`text-[11px] font-mono font-bold uppercase tracking-wider mr-2 ${
-                        vybeMode ? 'text-[#ff1493]' : 'text-[#6D28D9]'
-                      }`}
-                    >
-                      Fun Traits:
-                    </span>
-                    <span
-                      className={`text-xs sm:text-sm font-medium ${
-                        vybeMode ? 'text-purple-100/90' : 'text-zinc-700'
-                      }`}
-                    >
-                      {(
-                        captain.funTraits || [
-                          'Dance Floor Dynamo',
-                          'Team Cheerleader',
-                          'Fire-Captain',
-                          'Meme Maestro',
-                        ]
-                      ).join(' · ')}
-                    </span>
+                  <div className="pt-1 flex flex-wrap items-center justify-center md:justify-start gap-2">
+                    {(
+                      captain.funTraits || [
+                        'Dance Floor Dynamo',
+                        'Team Cheerleader',
+                        'Fire-Captain',
+                        'Meme Maestro',
+                      ]
+                    ).map((trait) => (
+                      <span
+                        key={trait}
+                        className={`px-3 py-1 rounded-full text-xs font-medium border ${
+                          vybeMode
+                            ? 'bg-white/[0.06] border-white/12 text-[#FFF8EC]'
+                            : 'bg-[#F7F5F2] border-[#E5E0D8] text-[#18181B]'
+                        }`}
+                      >
+                        {trait}
+                      </span>
+                    ))}
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* 4. MINIMAL TEAM MEMBERS BAR + 3-COLUMN 3D-HOVER PROFILE CARDS */}
+          {/* 4. SQUAD MEMBERS DIRECTORY */}
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-baseline gap-2.5">
@@ -384,93 +438,120 @@ export const TeamsModule: React.FC = () => {
                 </h3>
                 <span
                   className={`text-xs font-mono ${
-                    vybeMode ? 'text-purple-300/65' : 'text-zinc-400'
+                    vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
                   }`}
                 >
                   {filteredSquadMembers.length} members
                 </span>
               </div>
 
-              {/* Minimal Search & Sort Controls */}
-              <div className="flex flex-wrap items-center gap-3">
+              {/* Search & Sort Controls (16px font on mobile prevents iOS zoom) */}
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
                 <div className="relative flex-1 sm:flex-initial sm:w-64">
                   <Search
-                    className={`w-3.5 h-3.5 absolute left-3.5 top-1/2 -translate-y-1/2 ${
-                      vybeMode ? 'text-purple-300/50' : 'text-zinc-400'
+                    className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${
+                      vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
                     }`}
+                    aria-hidden="true"
                   />
+                  <label htmlFor="squad-member-search" className="sr-only">
+                    Search squad member or ID
+                  </label>
                   <input
+                    id="squad-member-search"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Search member or ID..."
-                    className={`w-full pl-9 pr-3.5 py-2 rounded-full text-xs transition-colors focus:outline-none ${
+                    className={`w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full border text-base sm:text-xs transition-colors focus:outline-none ${
                       vybeMode
-                        ? 'bg-white/[0.06] text-white placeholder:text-purple-300/45 focus:bg-white/[0.1]'
-                        : 'bg-white text-zinc-900 placeholder:text-zinc-400 shadow-2xs'
+                        ? 'bg-white/[0.07] border-white/12 text-[#FFF8EC] placeholder:text-[#C4A3DB] focus:border-[#FFD400]'
+                        : 'bg-white border-[#E5E0D8] text-[#18181B] placeholder:text-[#71717A] focus:border-[#18181B]'
                     }`}
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      aria-label="Clear search"
+                      className={`absolute right-1.5 top-1/2 -translate-y-1/2 min-w-[32px] min-h-[32px] rounded-full flex items-center justify-center cursor-pointer ${
+                        vybeMode
+                          ? 'text-[#C4A3DB] hover:text-[#FFF8EC] hover:bg-white/10'
+                          : 'text-[#71717A] hover:text-[#18181B] hover:bg-[#EFECE6]'
+                      }`}
+                    >
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </div>
 
                 <button
                   type="button"
                   onClick={cycleSortOrder}
-                  className={`px-3.5 py-2 rounded-full text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition-colors ${
+                  className={`min-h-[44px] px-4 py-2 rounded-full border text-xs font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
                     vybeMode
-                      ? 'bg-white/[0.06] hover:bg-white/[0.12] text-purple-100'
-                      : 'bg-white hover:bg-zinc-100 text-zinc-700 shadow-2xs'
+                      ? 'bg-white/[0.07] border-white/12 hover:border-[#FFD400]/50 text-[#FFF8EC]'
+                      : 'bg-white border-[#E5E0D8] hover:border-[#CFC8BC] text-[#18181B]'
                   }`}
                 >
                   <span className="opacity-70">Sort:</span>
                   <span className="font-bold">{sortLabel}</span>
-                  <ArrowUpDown className="w-3.5 h-3.5 opacity-75" />
+                  <ArrowUpDown className="w-3.5 h-3.5 opacity-75" aria-hidden="true" />
                 </button>
               </div>
             </div>
 
-            {/* 3-Column Minimal Borderless Member Cards with 3D Hover Tilt */}
             {filteredSquadMembers.length === 0 ? (
               <div
-                className={`py-12 text-center rounded-3xl studio-card ${
-                  vybeMode ? 'text-purple-200/60' : 'text-zinc-500'
+                className={`py-12 px-4 text-center rounded-3xl studio-card space-y-3 ${
+                  vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
                 }`}
               >
-                No squad members match “{searchQuery}”.
+                <div>No squad members match “{searchQuery}”.</div>
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer ${
+                    vybeMode
+                      ? 'bg-[#FFD400] text-[#1D003B]'
+                      : 'bg-[#18181B] text-white'
+                  }`}
+                >
+                  Clear search
+                </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4">
                 {filteredSquadMembers.map((member) => (
                   <motion.div
                     key={member.id}
-                    whileHover={{ y: -4, scale: 1.01 }}
+                    whileHover={{ y: -2 }}
                     transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                    className="studio-card studio-card-hover rounded-2xl p-4 flex items-center gap-4 group"
+                    className="studio-card studio-card-hover rounded-2xl p-4 flex items-center gap-3.5 group"
                   >
-                    {/* Member Profile Photo */}
-                    <div className="relative shrink-0">
-                      <img
-                        src={member.avatarUrl}
-                        alt={member.name}
-                        loading="lazy"
-                        className="w-13 h-13 rounded-2xl object-cover shadow-sm"
-                      />
-                    </div>
+                    <img
+                      src={member.avatarUrl}
+                      alt={member.name}
+                      loading="lazy"
+                      className={`w-13 h-13 rounded-2xl object-cover shrink-0 border ${
+                        vybeMode ? 'border-white/15' : 'border-[#E5E0D8]'
+                      }`}
+                    />
 
-                    {/* Member Name, Role & Emp. ID */}
                     <div className="min-w-0 flex-1">
                       <div className="text-sm sm:text-[15px] font-display font-bold truncate">
                         {member.name}
                       </div>
                       <div
                         className={`text-xs truncate mt-0.5 ${
-                          vybeMode ? 'text-purple-200/70' : 'text-zinc-500'
+                          vybeMode ? 'text-[#EAD9F5]/80' : 'text-[#52525B]'
                         }`}
                       >
                         {member.role} · {member.department}
                       </div>
                       <div
                         className={`text-[11px] font-mono mt-0.5 ${
-                          vybeMode ? 'text-[#ffd600]/85' : 'text-[#6D28D9]'
+                          vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
                         }`}
                       >
                         {member.employeeId || 'Emp. ID - 1895'}
@@ -484,60 +565,146 @@ export const TeamsModule: React.FC = () => {
         </motion.div>
       </AnimatePresence>
 
-      {/* Official "MEET THE TEAMS!" Poster Modal */}
+      {/* Live 6-Team All-Squads Overview Modal */}
       <AnimatePresence>
-        {teamsPosterOpen && (
+        {allSquadsOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            onClick={() => setTeamsPosterOpen(false)}
-            className="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setAllSquadsOpen(false)}
+            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4"
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label="All 6 Teams Complete Roster"
               initial={{ scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               onClick={(e) => e.stopPropagation()}
-              className={`rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-5 shadow-2xl ${
+              className={`rounded-3xl max-w-5xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 border shadow-2xl ${
                 vybeMode
-                  ? 'bg-[#1b0238] text-white'
-                  : 'bg-white text-zinc-950'
+                  ? 'bg-[#26004D] border-white/15 text-[#FFF8EC]'
+                  : 'bg-white border-[#E5E0D8] text-[#18181B]'
               }`}
             >
-              <div className="flex items-center justify-between mb-3 px-1">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="w-4 h-4 text-[#ffd600]" />
+              <div className="flex items-center justify-between gap-3 mb-5">
+                <div className="flex items-center gap-2.5">
+                  <Sparkles
+                    className={`w-4 h-4 shrink-0 ${
+                      vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
+                    }`}
+                    aria-hidden="true"
+                  />
                   <div>
-                    <h3 className="text-sm font-bold">
-                      VYBE 2026 — Meet The 8 Official Teams
+                    <h3 className="text-base font-display font-bold">
+                      VYBE 2026 — All {orderedTeams.length} Official Squads
                     </h3>
                     <p
                       className={`text-xs ${
-                        vybeMode ? 'text-purple-300/70' : 'text-zinc-500'
+                        vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
                       }`}
                     >
-                      8 Teams | 1 VYBE 2026
+                      {orderedTeams.length} Teams · {members.length} Total Members & Captains
                     </p>
                   </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setTeamsPosterOpen(false)}
-                  className={`p-2 rounded-full cursor-pointer ${
+                  onClick={() => setAllSquadsOpen(false)}
+                  aria-label="Close all squads dialog"
+                  className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center cursor-pointer ${
                     vybeMode
-                      ? 'text-purple-200 hover:bg-white/10'
-                      : 'text-zinc-500 hover:bg-zinc-100'
+                      ? 'text-[#EAD9F5] hover:bg-white/10'
+                      : 'text-[#52525B] hover:bg-[#EFECE6]'
                   }`}
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" aria-hidden="true" />
                 </button>
               </div>
-              <img
-                src={OUTING_META.teamsPosterUrl}
-                alt="Meet The Teams — VYBE 2026 Official Roster Poster"
-                className="w-full rounded-2xl"
-              />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {orderedTeams.map((team) => {
+                  const squad = members.filter((m) => m.teamId === team.id);
+                  const teamCapt = squad.find((m) => m.isCaptain);
+                  const rosterList = squad.filter((m) => !m.isCaptain);
+
+                  return (
+                    <div
+                      key={team.id}
+                      className={`rounded-2xl p-4 border space-y-3 ${
+                        vybeMode
+                          ? 'bg-white/[0.05] border-white/12'
+                          : 'bg-[#F7F5F2] border-[#E5E0D8]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedTeamId(team.id);
+                            setAllSquadsOpen(false);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-display font-bold text-white cursor-pointer"
+                          style={{
+                            background: vybeMode
+                              ? `linear-gradient(135deg, ${team.gradientFrom} 0%, ${team.gradientTo} 100%)`
+                              : team.accentHex,
+                          }}
+                        >
+                          <span>{team.emoji}</span>
+                          <span>{team.name}</span>
+                        </button>
+                        <span
+                          className={`text-[11px] font-mono ${
+                            vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
+                          }`}
+                        >
+                          {squad.length} total
+                        </span>
+                      </div>
+
+                      {teamCapt && (
+                        <div
+                          className={`px-3 py-2 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+                            vybeMode
+                              ? 'bg-[#1D003B]/70 border-[#FFD400]/30'
+                              : 'bg-white border-[#E5E0D8]'
+                          }`}
+                        >
+                          <span className="font-bold truncate">
+                            {teamCapt.name}
+                          </span>
+                          <span
+                            className={`text-[10px] font-mono uppercase font-bold shrink-0 ${
+                              vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
+                            }`}
+                          >
+                            Captain
+                          </span>
+                        </div>
+                      )}
+
+                      <ol className="space-y-1 text-xs">
+                        {rosterList.map((m, idx) => (
+                          <li
+                            key={m.id}
+                            className={`flex items-baseline gap-2 ${
+                              vybeMode ? 'text-[#EAD9F5]/85' : 'text-[#52525B]'
+                            }`}
+                          >
+                            <span className="font-mono text-[10px] opacity-60 w-4 shrink-0">
+                              {idx + 1}.
+                            </span>
+                            <span className="truncate">{m.name}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    </div>
+                  );
+                })}
+              </div>
             </motion.div>
           </motion.div>
         )}

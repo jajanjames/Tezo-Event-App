@@ -10,7 +10,6 @@ interface WireframeMediaBoxProps {
   imageSrc?: string;
   className?: string;
   children?: React.ReactNode;
-  onClick?: () => void;
 }
 
 export const WireframeMediaBox: React.FC<WireframeMediaBoxProps> = ({
@@ -22,7 +21,6 @@ export const WireframeMediaBox: React.FC<WireframeMediaBoxProps> = ({
   imageSrc,
   className = '',
   children,
-  onClick,
 }) => {
   const [imgError, setImgError] = useState(false);
 
@@ -37,10 +35,9 @@ export const WireframeMediaBox: React.FC<WireframeMediaBoxProps> = ({
 
   return (
     <div
-      onClick={onClick}
       className={`relative overflow-hidden rounded-2xl bg-zinc-100 select-none ${
         aspectClasses[aspectRatio]
-      } ${onClick ? 'cursor-pointer group' : ''} ${className}`}
+      } ${className}`}
     >
       {imageSrc && !imgError && (
         <img
@@ -53,7 +50,7 @@ export const WireframeMediaBox: React.FC<WireframeMediaBoxProps> = ({
       )}
 
       {(children || mediaType === 'video') && imageSrc && !imgError && (
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/70 via-zinc-950/20 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-black/45 pointer-events-none" />
       )}
 
       {duration && (
@@ -68,15 +65,15 @@ export const WireframeMediaBox: React.FC<WireframeMediaBoxProps> = ({
             children
           ) : (
             <>
-              <div className="w-10 h-10 rounded-full bg-white/95 border border-zinc-200 flex items-center justify-center mb-2 text-zinc-700 shadow-xs group-hover:scale-105 group-hover:bg-zinc-950 group-hover:text-white transition-all">
+              <div className="w-10 h-10 rounded-full bg-white/95 border border-zinc-200 flex items-center justify-center mb-2 text-zinc-700 shadow-xs">
                 {mediaType === 'video' ? (
-                  <Play className="w-4 h-4 ml-0.5" />
+                  <Play className="w-4 h-4 ml-0.5" aria-hidden="true" />
                 ) : mediaType === 'poster' ? (
-                  <ImageIcon className="w-4 h-4" />
+                  <ImageIcon className="w-4 h-4" aria-hidden="true" />
                 ) : mediaType === 'crest' ? (
-                  <Film className="w-4 h-4" />
+                  <Film className="w-4 h-4" aria-hidden="true" />
                 ) : (
-                  <Camera className="w-4 h-4" />
+                  <Camera className="w-4 h-4" aria-hidden="true" />
                 )}
               </div>
               <p className="text-xs font-medium text-zinc-600 max-w-xs">
