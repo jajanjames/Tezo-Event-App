@@ -2,11 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowUpRight,
-  Calendar,
   Maximize2,
-  Navigation,
-  Trophy,
-  Users,
   X,
 } from 'lucide-react';
 import { useOuting } from '../../context/OutingContext';
@@ -84,13 +80,8 @@ export const OverviewModule: React.FC = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [posterModalOpen]);
 
-  const nextActivity =
-    schedule.find((s) => s.isHappeningNow) || schedule[0];
   const dayPreviewActivities = schedule.filter(
     (item) => item.day === previewDay
-  );
-  const leadingCaptain = members.find(
-    (m) => m.teamId === leadingTeam?.id && m.isCaptain
   );
 
   const handleConsoleSwitchClick = (e: React.MouseEvent<HTMLButtonElement>) => {
@@ -410,10 +401,8 @@ export const OverviewModule: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. BENTO GRID: POINTS RACE + KEY METRICS */}
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {/* Left 7 Columns: 6-Team Points Race */}
-        <div className="lg:col-span-7 studio-card studio-card-hover rounded-3xl p-5 sm:p-8 flex flex-col justify-between">
+      {/* 2. CHAMPIONSHIP POINTS RACE */}
+      <section className="studio-card studio-card-hover rounded-3xl p-5 sm:p-8 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div
@@ -614,89 +603,6 @@ export const OverviewModule: React.FC = () => {
               </span>
             </button>
           )}
-        </div>
-
-        {/* Right 5 Columns: 4 Metric Tiles */}
-        <div className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
-          {[
-            {
-              label: 'Leading Squad',
-              value: leadingTeam?.name || 'Kiraak Crew',
-              sub: `${leadingTeam?.totalPoints} PTS · ${
-                leadingCaptain?.name.split(' ')[0]
-              }`,
-              icon: Trophy,
-              accent: vybeMode ? '#FFD400' : '#B45309',
-              onClick: () =>
-                leadingTeam && navigateToTeamRoster(leadingTeam.id),
-            },
-            {
-              label: 'Competing Teams',
-              value: `${orderedTeams.length} Squads`,
-              sub: `${members.length} Members & Captains`,
-              icon: Users,
-              accent: vybeMode ? '#FF2A85' : '#C81E52',
-              onClick: () => setActiveModule('teams'),
-            },
-            {
-              label: 'Up Next Session',
-              value: nextActivity?.startTime || '01:30 PM',
-              sub: nextActivity?.title || 'Opening Ceremony',
-              icon: Calendar,
-              accent: vybeMode ? '#FF8A3D' : '#5B21B6',
-              onClick: () => setActiveModule('schedule'),
-            },
-            {
-              label: 'Alpine Destination',
-              value: '118 km',
-              sub: '2h 15m Express Charter',
-              icon: Navigation,
-              accent: vybeMode ? '#FFD400' : '#047857',
-              onClick: () => setActiveModule('destination'),
-            },
-          ].map((tile) => {
-            const Icon = tile.icon;
-            return (
-              <motion.button
-                key={tile.label}
-                type="button"
-                whileHover={{ y: -2 }}
-                whileTap={{ scale: 0.99 }}
-                transition={{ type: 'spring', stiffness: 360, damping: 24 }}
-                onClick={tile.onClick}
-                className="studio-card studio-card-hover rounded-3xl p-5 sm:p-6 text-left flex flex-col justify-between cursor-pointer group"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`text-xs font-medium ${
-                      vybeMode ? 'text-[#EAD9F5]/80' : 'text-[#52525B]'
-                    }`}
-                  >
-                    {tile.label}
-                  </span>
-                  <Icon
-                    className="w-4 h-4 shrink-0"
-                    style={{ color: tile.accent }}
-                    aria-hidden="true"
-                  />
-                </div>
-
-                <div className="mt-5 sm:mt-7">
-                  <div className="text-xl sm:text-2xl font-display font-extrabold tracking-tight tabular-nums">
-                    {tile.value}
-                  </div>
-                  <div
-                    className={`text-xs mt-1.5 truncate ${
-                      vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
-                    }`}
-                  >
-                    {tile.sub}
-                  </div>
-                </div>
-              </motion.button>
-            );
-          })}
-        </div>
       </section>
 
       {/* 3. THREE-DAY SCHEDULE SECTION */}
