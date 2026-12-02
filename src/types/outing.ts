@@ -14,7 +14,7 @@ export type InfoSubTab = 'all' | 'updates' | 'venue' | 'theme';
 
 export type UserRole = 'employee' | 'organizer';
 
-export type RetreatDay = 'Day 1' | 'Day 2' | 'Day 3';
+export type RetreatDay = 'Day 1' | 'Day 2';
 
 export type ActivityCategory =
   | 'Competition'

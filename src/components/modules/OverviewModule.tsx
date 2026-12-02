@@ -140,7 +140,7 @@ export const OverviewModule: React.FC = () => {
                   vybeMode ? 'text-[#C4A3DB]' : 'text-[#71717A]'
                 }`}
               >
-                Kickoff Countdown · Friday 07:30 AM
+                Kickoff Countdown · Saturday 07:00 AM
               </div>
 
               <div
@@ -605,7 +605,7 @@ export const OverviewModule: React.FC = () => {
           )}
       </section>
 
-      {/* 3. THREE-DAY SCHEDULE SECTION */}
+      {/* 3. TWO-DAY GAME PLAN SCHEDULE SECTION */}
       <section className="studio-card rounded-3xl p-5 sm:p-7 flex flex-col justify-between space-y-5">
         <div>
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
@@ -615,21 +615,21 @@ export const OverviewModule: React.FC = () => {
                   vybeMode ? 'text-[#EAD9F5]/80' : 'text-[#52525B]'
                 }`}
               >
-                Dec 04 – Dec 06, 2026
+                Dec 12 – Dec 13, 2026
               </div>
               <h2 className="text-lg sm:text-xl font-display font-bold mt-0.5">
-                Three-Day Schedule
+                Two-Day Game Plan
               </h2>
             </div>
 
             <div
-              className={`grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-2xl border w-full sm:w-auto ${
+              className={`grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-2xl border w-full sm:w-auto ${
                 vybeMode
                   ? 'bg-white/[0.06] border-white/10'
                   : 'bg-[#F7F5F2] border-[#E5E0D8]'
               }`}
             >
-              {(['Day 1', 'Day 2', 'Day 3'] as RetreatDay[]).map((day) => {
+              {(['Day 1', 'Day 2'] as RetreatDay[]).map((day) => {
                 const active = previewDay === day;
                 return (
                   <button

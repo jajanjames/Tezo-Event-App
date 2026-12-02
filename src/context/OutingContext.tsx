@@ -76,8 +76,9 @@ interface OutingContextValue {
   resetAllData: () => void;
 }
 
-const STORAGE_KEY = 'vybe_2026_outing_portal_state_v13';
-const DATA_VERSION = 'vybe-6-teams-qa-2026-12-01';
+const STORAGE_KEY = 'vybe_2026_outing_portal_state_v15';
+const DATA_VERSION = 'vybe-game-plan-2026-12-12-r2';
+const DEFAULT_BOOKMARK_IDS = ['act-104', 'act-109', 'act-202'];
 const LEGACY_STORAGE_KEYS = [
   'vybe_2026_outing_portal_state_v7',
   'vybe_2026_outing_portal_state_v8',
@@ -85,6 +86,8 @@ const LEGACY_STORAGE_KEYS = [
   'vybe_2026_outing_portal_state_v10',
   'vybe_2026_outing_portal_state_v11',
   'vybe_2026_outing_portal_state_v12',
+  'vybe_2026_outing_portal_state_v13',
+  'vybe_2026_outing_portal_state_v14',
 ];
 
 function readSavedState(): Record<string, unknown> | null {
@@ -174,7 +177,7 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (parsed && Array.isArray(parsed.bookmarkedIds)) {
       return parsed.bookmarkedIds as string[];
     }
-    return ['act-103', 'act-202', 'act-205'];
+    return DEFAULT_BOOKMARK_IDS;
   });
 
   const [scoreRecords, setScoreRecords] = useState<ScoreRecord[]>(() => {
@@ -209,7 +212,27 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return ['pack-1', 'pack-2'];
   });
 
-  // Clear legacy storage keys and recover automatically if React Fast Refresh preserved stale 8-team state
+  const expectedFirstSession = INITIAL_SCHEDULE[0];
+  const hasStaleSchedule =
+    !expectedFirstSession ||
+    !schedule.some(
+      (act) =>
+        act.id === expectedFirstSession.id &&
+        act.dateLabel === expectedFirstSession.dateLabel &&
+        act.title === expectedFirstSession.title &&
+        act.startTime === expectedFirstSession.startTime
+    ) ||
+    schedule.some(
+      (act) =>
+        (act.day as string) === 'Day 3' ||
+        act.dateLabel.includes('Dec 04')
+    );
+
+  const hasStaleAnnouncements = !announcements.some(
+    (a) => a.id === 'ann-2' && a.title === INITIAL_ANNOUNCEMENTS[1]?.title
+  );
+
+  // Clear legacy storage keys and recover automatically if React Fast Refresh preserved stale state
   useEffect(() => {
     try {
       LEGACY_STORAGE_KEYS.forEach((key) => localStorage.removeItem(key));
@@ -223,7 +246,7 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const currentT1Captain = members.find(
       (m) => m.teamId === 'team-01' && m.isCaptain
     );
-    const isStaleState =
+    const hasStaleRoster =
       teams.length !== INITIAL_TEAMS.length ||
       !teams.every(
         (t, idx) => t.id === INITIAL_TEAMS[idx]?.id && Boolean(t.gradientFrom)
@@ -232,18 +255,25 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       currentT1Captain.name !== expectedT1Captain?.name ||
       !members.some((m) => m.teamId === 'team-03' && m.name === 'Jajan James');
 
-    if (isStaleState) {
+    if (hasStaleRoster) {
       setTeams(INITIAL_TEAMS);
       setMembers(INITIAL_MEMBERS);
-      setSchedule(INITIAL_SCHEDULE);
       setScoreRecords(INITIAL_SCORE_RECORDS);
       setGallery(INITIAL_GALLERY);
-      setAnnouncements(INITIAL_ANNOUNCEMENTS);
       setSelectedTeamId(INITIAL_TEAMS[0].id);
     } else if (!teams.some((t) => t.id === selectedTeamId)) {
       setSelectedTeamId(INITIAL_TEAMS[0].id);
     }
-  }, [teams, members, selectedTeamId]);
+
+    if (hasStaleSchedule) {
+      setSchedule(INITIAL_SCHEDULE);
+      setBookmarkedIds(DEFAULT_BOOKMARK_IDS);
+    }
+
+    if (hasStaleAnnouncements) {
+      setAnnouncements(INITIAL_ANNOUNCEMENTS);
+    }
+  }, [teams, members, selectedTeamId, hasStaleSchedule, hasStaleAnnouncements]);
 
   // Sync global theme attribute on document root for seamless CSS variable transitions
   useEffect(() => {
@@ -254,6 +284,7 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [vybeMode]);
 
   useEffect(() => {
+    if (hasStaleSchedule || hasStaleAnnouncements) return;
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -274,6 +305,8 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       // ignore quota errors
     }
   }, [
+    hasStaleSchedule,
+    hasStaleAnnouncements,
     vybeMode,
     teams,
     members,
@@ -517,7 +550,7 @@ export const OutingProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setTeams(INITIAL_TEAMS);
     setMembers(INITIAL_MEMBERS);
     setSchedule(INITIAL_SCHEDULE);
-    setBookmarkedIds(['act-103', 'act-202', 'act-205']);
+    setBookmarkedIds(DEFAULT_BOOKMARK_IDS);
     setScoreRecords(INITIAL_SCORE_RECORDS);
     setGallery(INITIAL_GALLERY);
     setAnnouncements(INITIAL_ANNOUNCEMENTS);

@@ -10,12 +10,11 @@ export const ScheduleModule: React.FC = () => {
 
   const [activeDay, setActiveDay] = useState<RetreatDay>('Day 1');
   const [onlySaved, setOnlySaved] = useState(false);
-  const [expandedId, setExpandedId] = useState<string | null>('act-103');
+  const [expandedId, setExpandedId] = useState<string | null>('act-104');
 
   const days: { id: RetreatDay; label: string; date: string }[] = [
-    { id: 'Day 1', label: 'Day 1', date: 'Fri, Dec 4' },
-    { id: 'Day 2', label: 'Day 2', date: 'Sat, Dec 5' },
-    { id: 'Day 3', label: 'Day 3', date: 'Sun, Dec 6' },
+    { id: 'Day 1', label: 'Day 1', date: 'Sat, Dec 12' },
+    { id: 'Day 2', label: 'Day 2', date: 'Sun, Dec 13' },
   ];
 
   const visibleActivities = schedule.filter((act) => {
@@ -33,14 +32,14 @@ export const ScheduleModule: React.FC = () => {
               vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
             }`}
           >
-            Schedule
+            Schedule · Dec 12 &amp; 13, 2026
           </div>
           <h1
             className={`text-3xl sm:text-4xl font-display font-extrabold tracking-tight ${
               vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
             }`}
           >
-            Three-Day Itinerary
+            VYBE 2026 Game Plan
           </h1>
         </div>
 
@@ -64,7 +63,7 @@ export const ScheduleModule: React.FC = () => {
       {/* Minimal Day Tabs */}
       {!onlySaved && (
         <div
-          className={`grid grid-cols-3 sm:inline-flex items-center gap-1 p-1 rounded-2xl border w-full sm:w-auto ${
+          className={`grid grid-cols-2 sm:inline-flex items-center gap-1 p-1 rounded-2xl border w-full sm:w-auto ${
             vybeMode ? 'bg-[#210045]/80 border-white/12' : 'bg-white border-[#E5E0D8]'
           }`}
         >

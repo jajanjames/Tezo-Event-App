@@ -46,7 +46,7 @@ function resolveLocalAssetPath(urlPath: string): string {
 test('teams metadata, rosters, and colors match the 6-team, 80-attendee specification', () => {
   assert.equal(OUTING_META.totalTeams, 6);
   assert.equal(OUTING_META.totalAttendees, 80);
-  assert.equal(OUTING_META.kickoffIsoDate, '2026-12-04T07:30:00');
+  assert.equal(OUTING_META.kickoffIsoDate, '2026-12-12T07:00:00');
   assert.equal(INITIAL_TEAMS.length, 6);
   assert.equal(INITIAL_MEMBERS.length, 80);
 
@@ -95,9 +95,14 @@ test('Dune Palyam includes Jajan James first and Aamir last without duplicates',
 
 test('schedule, venue zones, packing checklist, and announcements have valid structure', () => {
   const days = new Set(INITIAL_SCHEDULE.map((s) => s.day));
-  assert.deepEqual([...days].sort(), ['Day 1', 'Day 2', 'Day 3']);
+  assert.deepEqual([...days].sort(), ['Day 1', 'Day 2']);
+  assert.equal(INITIAL_SCHEDULE.length, 13);
   assert.equal(new Set(INITIAL_SCHEDULE.map((s) => s.id)).size, INITIAL_SCHEDULE.length);
   assert.ok(INITIAL_SCHEDULE.filter((s) => s.isHappeningNow).length <= 1);
+  assert.equal(INITIAL_SCHEDULE[0]?.startTime, '07:00 AM');
+  assert.ok(INITIAL_SCHEDULE[0]?.title.includes('Fuel Up!'));
+  assert.equal(INITIAL_SCHEDULE[INITIAL_SCHEDULE.length - 1]?.startTime, '11:00 AM');
+  assert.ok(INITIAL_SCHEDULE[INITIAL_SCHEDULE.length - 1]?.title.includes('Wrap Up!'));
 
   assert.equal(new Set(FACILITY_ZONES.map((z) => z.id)).size, FACILITY_ZONES.length);
   assert.equal(new Set(PACKING_CHECKLIST.map((p) => p.id)).size, PACKING_CHECKLIST.length);
@@ -166,5 +171,6 @@ test('App renders cleanly in SSR without window or localStorage', () => {
   assert.ok(html.includes('Feel the Vibe.'));
   assert.ok(html.includes('Kiraak Crew'));
   assert.ok(html.includes('Championship Points Race'));
+  assert.ok(html.includes('Fuel Up!'));
   assert.ok(html.includes('Event Info'));
 });
