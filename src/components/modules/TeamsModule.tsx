@@ -63,13 +63,7 @@ export const TeamsModule: React.FC = () => {
     const base = teamMembers.filter((m) => m.id !== captain?.id);
     const q = searchQuery.trim().toLowerCase();
     const searched = q
-      ? base.filter(
-          (m) =>
-            m.name.toLowerCase().includes(q) ||
-            m.role.toLowerCase().includes(q) ||
-            m.department.toLowerCase().includes(q) ||
-            (m.employeeId && m.employeeId.toLowerCase().includes(q))
-        )
+      ? base.filter((m) => m.name.toLowerCase().includes(q))
       : base;
 
     if (sortOrder === 'az') {
@@ -386,13 +380,6 @@ export const TeamsModule: React.FC = () => {
                     <h2 className="text-2xl sm:text-3xl font-display font-extrabold tracking-tight">
                       {captain.name}
                     </h2>
-                    <div
-                      className={`text-xs sm:text-sm mt-1 ${
-                        vybeMode ? 'text-[#EAD9F5]/80' : 'text-[#52525B]'
-                      }`}
-                    >
-                      {captain.role} · {captain.employeeId || 'Emp. ID - 1810'}
-                    </div>
                   </div>
 
                   <p
@@ -455,14 +442,14 @@ export const TeamsModule: React.FC = () => {
                     aria-hidden="true"
                   />
                   <label htmlFor="squad-member-search" className="sr-only">
-                    Search squad member or ID
+                    Search squad member
                   </label>
                   <input
                     id="squad-member-search"
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search member or ID..."
+                    placeholder="Search member..."
                     className={`w-full min-h-[44px] pl-10 pr-10 py-2 rounded-full border text-base sm:text-xs transition-colors focus:outline-none ${
                       vybeMode
                         ? 'bg-white/[0.07] border-white/12 text-[#FFF8EC] placeholder:text-[#C4A3DB] focus:border-[#FFD400]'
@@ -539,22 +526,8 @@ export const TeamsModule: React.FC = () => {
                     />
 
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm sm:text-[15px] font-display font-bold truncate">
+                      <div className="text-sm sm:text-[15px] font-display font-bold leading-snug">
                         {member.name}
-                      </div>
-                      <div
-                        className={`text-xs truncate mt-0.5 ${
-                          vybeMode ? 'text-[#EAD9F5]/80' : 'text-[#52525B]'
-                        }`}
-                      >
-                        {member.role} · {member.department}
-                      </div>
-                      <div
-                        className={`text-[11px] font-mono mt-0.5 ${
-                          vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
-                        }`}
-                      >
-                        {member.employeeId || 'Emp. ID - 1895'}
                       </div>
                     </div>
                   </motion.div>

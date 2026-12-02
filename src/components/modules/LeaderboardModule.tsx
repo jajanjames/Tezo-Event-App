@@ -1,56 +1,35 @@
 import React from 'react';
 import { motion } from 'motion/react';
-import { Trophy } from 'lucide-react';
 import { useOuting } from '../../context/OutingContext';
 
 export const LeaderboardModule: React.FC = () => {
   const {
     rankedTeams,
     members,
-    scoreRecords,
     navigateToTeamRoster,
     vybeMode,
   } = useOuting();
 
   const maxPoints = rankedTeams[0]?.totalPoints || 1;
-  const totalAwarded = scoreRecords.reduce((sum, rec) => sum + rec.points, 0);
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-        <div>
-          <div
-            className={`text-xs font-semibold uppercase tracking-wider mb-1.5 ${
-              vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
-            }`}
-          >
-            Live Standings · All {rankedTeams.length} Teams
-          </div>
-          <h1
-            className={`font-display font-extrabold tracking-tight ${
-              vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
-            }`}
-            style={{ fontSize: 'clamp(1.85rem, 1.35rem + 2vw, 2.75rem)' }}
-          >
-            Championship Standings
-          </h1>
-        </div>
-
+      <div>
         <div
-          className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-mono self-start sm:self-auto ${
-            vybeMode
-              ? 'bg-white/[0.06] border-white/12 text-[#EAD9F5]'
-              : 'bg-white border-[#E5E0D8] text-[#52525B]'
+          className={`text-xs font-semibold uppercase tracking-wider mb-1.5 ${
+            vybeMode ? 'text-[#FFD400]' : 'text-[#5B21B6]'
           }`}
         >
-          <Trophy
-            className={`w-3.5 h-3.5 ${
-              vybeMode ? 'text-[#FFD400]' : 'text-[#B45309]'
-            }`}
-            aria-hidden="true"
-          />
-          <span>{totalAwarded} total pts awarded</span>
+          Live Standings · All {rankedTeams.length} Teams
         </div>
+        <h1
+          className={`font-display font-extrabold tracking-tight ${
+            vybeMode ? 'text-[#FFF8EC]' : 'text-[#18181B]'
+          }`}
+          style={{ fontSize: 'clamp(1.85rem, 1.35rem + 2vw, 2.75rem)' }}
+        >
+          Championship Standings
+        </h1>
       </div>
 
       {/* All-6 Precision Standings Card */}

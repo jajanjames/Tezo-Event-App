@@ -1,14 +1,11 @@
 import React from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  Bell,
   Calendar,
   Compass,
   Image as ImageIcon,
   LayoutGrid,
   Shield,
-  Sparkles,
-  Sun,
   Trophy,
 } from 'lucide-react';
 import { useOuting } from '../context/OutingContext';
@@ -38,7 +35,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({
     setActiveModule,
     announcements,
     vybeMode,
-    toggleVybeMode,
   } = useOuting();
 
   const unreadAlerts = announcements.filter((a) => !a.isRead).length;
@@ -46,18 +42,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({
   const handleSelectModule = (id: ModuleId) => {
     setActiveModule(id);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleModeToggleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (e.clientX === 0 && e.clientY === 0) {
-      const rect = e.currentTarget.getBoundingClientRect();
-      toggleVybeMode({
-        x: rect.left + rect.width / 2,
-        y: rect.top + rect.height / 2,
-      });
-      return;
-    }
-    toggleVybeMode({ x: e.clientX, y: e.clientY });
   };
 
   return (
@@ -75,13 +59,12 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({
           paddingTop: 'env(safe-area-inset-top, 0px)',
         }}
       >
-        {/* Clean Box-Free Top Utility Bar */}
-        <header className="pt-5 sm:pt-6 pb-2 flex items-center justify-between gap-3">
-          {/* Left: Tezo Brand */}
+        {/* Clean Centered Brand Header */}
+        <header className="pt-5 sm:pt-6 pb-2 flex items-center justify-center">
           <button
             type="button"
             onClick={() => handleSelectModule('overview')}
-            className="inline-flex items-center min-h-[44px] px-1 cursor-pointer rounded-lg shrink-0"
+            className="inline-flex items-center justify-center min-h-[44px] px-2 cursor-pointer rounded-lg shrink-0"
           >
             <img
               src={
@@ -93,61 +76,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({
               className="h-6 sm:h-7 w-auto object-contain"
             />
           </button>
-
-          {/* Right: VYBE Mode Toggle & Updates Bell */}
-          <div className="flex items-center gap-2 shrink-0">
-            <motion.button
-              type="button"
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
-              onClick={handleModeToggleClick}
-              aria-pressed={vybeMode}
-              aria-label={
-                vybeMode ? 'Switch to Work Mode' : 'Switch to VYBE Mode'
-              }
-              className={`min-h-[44px] px-3.5 sm:px-4 rounded-full border text-xs font-bold transition-all cursor-pointer flex items-center gap-2 whitespace-nowrap shrink-0 ${
-                vybeMode
-                  ? 'bg-gradient-to-r from-[#FFD400] to-[#FF9E00] border-[#FFE366] text-[#1D003B] shadow-[0_6px_20px_rgba(255,168,0,0.38)]'
-                  : 'bg-white border-[#E5E0D8] hover:border-[#E61E7A] text-[#18181B] shadow-xs'
-              }`}
-            >
-              {vybeMode ? (
-                <Sparkles className="w-4 h-4 text-[#1D003B]" aria-hidden="true" />
-              ) : (
-                <Sun className="w-4 h-4 text-[#E61E7A]" aria-hidden="true" />
-              )}
-              <span>VYBE Mode</span>
-              <span
-                className={`text-[10px] font-mono px-1.5 py-0.5 rounded-full uppercase ${
-                  vybeMode
-                    ? 'bg-[#1D003B] text-[#FFD400]'
-                    : 'bg-[#EFECE6] text-[#52525B]'
-                }`}
-              >
-                {vybeMode ? 'ON' : 'OFF'}
-              </span>
-            </motion.button>
-
-            <button
-              type="button"
-              onClick={() => handleSelectModule('announcements')}
-              aria-label={`Updates${unreadAlerts > 0 ? `, ${unreadAlerts} unread` : ''}`}
-              className={`relative min-w-[44px] min-h-[44px] rounded-full border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                vybeMode
-                  ? 'bg-white/[0.08] border-white/12 hover:bg-white/[0.15] text-[#FFF8EC]'
-                  : 'bg-white border-[#E5E0D8] hover:border-[#CFC8BC] text-[#18181B]'
-              }`}
-            >
-              <Bell className="w-4 h-4" aria-hidden="true" />
-              {unreadAlerts > 0 && (
-                <span
-                  className={`absolute top-2.5 right-2.5 w-2 h-2 rounded-full ${
-                    vybeMode ? 'bg-[#FFD400]' : 'bg-[#E11D48]'
-                  }`}
-                />
-              )}
-            </button>
-          </div>
         </header>
 
         {/* Main Page Content Area */}
